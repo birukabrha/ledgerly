@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ledgerly.app/schemas/template-manifest-v1.json",
+  "title": "Ledgerly SMS template manifest (schemaVersion 1)",
+  "description": "Hosted as raw JSON in a public Git repo and fetched over HTTPS. The app additionally enforces: regex compiles, no inline flags, no nested quantifiers, regex <= 600 chars, <= 500 templates, payload <= 1 MiB, and each template must parse its own `sample`.",
+  "type": "object",
+  "required": ["schemaVersion", "manifestVersion", "templates"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1, "description": "Bump only for breaking format changes. Apps reject newer schemas and keep their cache." },
+    "manifestVersion": { "type": "integer", "minimum": 0, "description": "Monotonic. The app only applies a manifest newer than the one it has cached." },
+    "minAppVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "maxAppVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "notes": { "type": "string" },
+    "templates": { "type": "array", "maxItems": 500, "items": { "$ref": "#/$defs/template" } }
+  },
+  "$defs": {
+    "regex": { "type": "string", "minLength": 1, "maxLength": 600, "not": { "pattern": "\\(\\?[ism]\\)" } },
+    "template": {
+      "type": "object",
+      "required": ["id", "provider", "match", "type", "fields"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_\\-]{2,63}$", "description": "Stable id. Same id + higher version = update." },
+        "version": { "type": "integer", "minimum": 1, "default": 1 },
+        "minAppVersion": { "type": "string", "description": "Per-template gate; older apps skip just this template." },
+        "provider": { "type": "string", "description": "Groups templates into one account, e.g. cbe, telebirr." },
+        "providerName": { "type": "string" },
+        "accountKind": { "enum": ["bank", "mobile_money"], "default": "bank" },
+        "language": { "enum": ["en", "am"], "default": "en" },
+        "senders": { "type": "array", "items": { "type": "string" }, "description": "Sender ids/shortcodes. Empty = any whitelisted sender." },
+        "match": { "$ref": "#/$defs/regex", "description": "Gate: template is only tried when this matches." },
+        "type": { "enum": ["debit", "credit", "auto"] },
+        "debitKeywords": { "type": "array", "items": { "type": "string" } },
+        "creditKeywords": { "type": "array", "items": { "type": "string" } },
+        "transferKeywords": { "type": "array", "items": { "type": "string" }, "description": "Hints that the movement is an internal transfer." },
+        "currency": { "type": "string", "default": "ETB" },
+        "priority": { "type": "integer", "default": 10, "description": "Higher is tried first. User templates use 30." },
+        "caseInsensitive": { "type": "boolean", "default": true },
+        "enabledByDefault": { "type": "boolean", "default": true },
+        "fields": {
+          "type": "object",
+          "required": ["amount"],
+          "additionalProperties": false,
+          "description": "Each regex extracts capture group 1 (or the whole match if there is no group).",
+          "properties": {
+            "amount": { "$ref": "#/$defs/regex" },
+            "balance": { "$ref": "#/$defs/regex" },
+            "reference": { "$ref": "#/$defs/regex" },
+            "counterparty": { "$ref": "#/$defs/regex" },
+            "account": { "$ref": "#/$defs/regex" },
+            "currency": { "$ref": "#/$defs/regex" }
+          }
+        },
+        "sample": { "type": "string", "description": "Strongly recommended: a real (anonymized) SMS. Validation fails if the template cannot parse it." }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "auto" } } },
+          "then": { "anyOf": [ { "required": ["debitKeywords"] }, { "required": ["creditKeywords"] } ] }
+        }
+      ]
+    }
+  }
+}

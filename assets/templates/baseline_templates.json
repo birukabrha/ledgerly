@@ -1,0 +1,245 @@
+{
+  "schemaVersion": 1,
+  "manifestVersion": 1,
+  "minAppVersion": "1.0.0",
+  "updatedAt": "2026-12-16T00:00:00Z",
+  "notes": "Bundled baseline. Message formats are modelled on common Ethiopian bank / mobile-money SMS and MUST be verified against real messages before release.",
+  "templates": [
+    {
+      "id": "cbe_en_debit",
+      "version": 1,
+      "provider": "cbe",
+      "providerName": "CBE",
+      "accountKind": "bank",
+      "language": "en",
+      "senders": ["CBE", "CBEBirr"],
+      "match": "has been debited with",
+      "type": "debit",
+      "currency": "ETB",
+      "priority": 20,
+      "transferKeywords": ["telebirr", "own account", "cbe birr"],
+      "fields": {
+        "amount": "debited with\\s+(?:ETB|Birr|Br\\.?)\\s*([\\d,]+(?:\\.\\d+)?)",
+        "balance": "current balance is\\s+(?:ETB|Birr|Br\\.?)\\s*([\\d,]+(?:\\.\\d+)?)",
+        "account": "account\\s+([\\d*xX]{4,})",
+        "counterparty": "\\bto\\s+([A-Za-z][A-Za-z .'&-]{1,40}?)(?:\\.|,|\\s+on\\b)",
+        "reference": "ref(?:erence)?\\.?\\s*no\\.?\\s*:?\\s*([A-Z0-9]{6,})"
+      },
+      "sample": "Dear Abebe your Account 1*****6789 has been debited with ETB 1,250.00 on 12/12/2026 at 14:05:11 for Transfer to Selam Tesfaye. Your Current Balance is ETB 23,480.75. Thank you for Banking with CBE! Ref No FT26346ABCD"
+    },
+    {
+      "id": "cbe_en_credit",
+      "version": 1,
+      "provider": "cbe",
+      "providerName": "CBE",
+      "accountKind": "bank",
+      "language": "en",
+      "senders": ["CBE", "CBEBirr"],
+      "match": "has been credited with",
+      "type": "credit",
+      "currency": "ETB",
+      "priority": 20,
+      "transferKeywords": ["telebirr", "own account"],
+      "fields": {
+        "amount": "credited with\\s+(?:ETB|Birr|Br\\.?)\\s*([\\d,]+(?:\\.\\d+)?)",
+        "balance": "current balance is\\s+(?:ETB|Birr|Br\\.?)\\s*([\\d,]+(?:\\.\\d+)?)",
+        "account": "account\\s+([\\d*xX]{4,})",
+        "counterparty": "\\bfrom\\s+(.{2,60}?),?\\s+on\\b",
+        "reference": "ref(?:erence)?\\.?\\s*no\\.?\\s*:?\\s*([A-Z0-9]{6,})"
+      },
+      "sample": "Dear Abebe your Account 1*****6789 has been Credited with ETB 15,000.00 from Ethio Engineering PLC, on 01/12/2026 at 09:00:00 with Ref No FT26335WXYZ Your Current Balance is ETB 38,480.75. Thank you for Banking with CBE!"
+    },
+    {
+      "id": "cbe_am_debit",
+      "version": 1,
+      "provider": "cbe",
+      "providerName": "CBE",
+      "accountKind": "bank",
+      "language": "am",
+      "senders": ["CBE"],
+      "match": "ተቀንሷል",
+      "type": "debit",
+      "currency": "ETB",
+      "priority": 20,
+      "caseInsensitive": false,
+      "fields": {
+        "amount": "ብር\\s*([\\d,]+(?:\\.\\d+)?)\\s*ተቀንሷል",
+        "balance": "ቀሪ\\s*ሂሳብዎ\\s*ብር\\s*([\\d,]+(?:\\.\\d+)?)",
+        "account": "ሂሳብ\\s*ቁጥርዎ\\s*([\\d*]{4,})",
+        "reference": "ማጣቀሻ\\s*:?\\s*([A-Z0-9]{6,})"
+      },
+      "sample": "ውድ ደንበኛ፣ ከሂሳብ ቁጥርዎ 1*****6789 ብር 1,250.00 ተቀንሷል። ቀሪ ሂሳብዎ ብር 23,480.75 ነው። ማጣቀሻ FT26346ABCD"
+    },
+    {
+      "id": "cbe_am_credit",
+      "version": 1,
+      "provider": "cbe",
+      "providerName": "CBE",
+      "accountKind": "bank",
+      "language": "am",
+      "senders": ["CBE"],
+      "match": "ገቢ\\s*ተደርጓል",
+      "type": "credit",
+      "currency": "ETB",
+      "priority": 20,
+      "caseInsensitive": false,
+      "fields": {
+        "amount": "ብር\\s*([\\d,]+(?:\\.\\d+)?)\\s*ገቢ",
+        "balance": "ቀሪ\\s*ሂሳብዎ\\s*ብር\\s*([\\d,]+(?:\\.\\d+)?)",
+        "account": "ሂሳብ\\s*ቁጥርዎ\\s*([\\d*]{4,})",
+        "reference": "ማጣቀሻ\\s*:?\\s*([A-Z0-9]{6,})"
+      },
+      "sample": "ውድ ደንበኛ፣ ወደ ሂሳብ ቁጥርዎ 1*****6789 ብር 15,000.00 ገቢ ተደርጓል። ቀሪ ሂሳብዎ ብር 38,480.75 ነው። ማጣቀሻ FT26335WXYZ"
+    },
+    {
+      "id": "telebirr_en_sent",
+      "version": 1,
+      "provider": "telebirr",
+      "providerName": "telebirr",
+      "accountKind": "mobile_money",
+      "language": "en",
+      "senders": ["telebirr", "127"],
+      "match": "you have (?:transferred|paid)",
+      "type": "debit",
+      "currency": "ETB",
+      "priority": 20,
+      "transferKeywords": ["commercial bank", "to your bank", "awash bank", "bank of abyssinia"],
+      "fields": {
+        "amount": "(?:transferred|paid)\\s+(?:ETB|Birr)\\s*([\\d,]+(?:\\.\\d+)?)",
+        "balance": "balance is\\s+(?:ETB|Birr)\\s*([\\d,]+(?:\\.\\d+)?)",
+        "counterparty": "\\bto\\s+(.{2,60}?)\\s*(?:\\(|\\s+on\\b)",
+        "reference": "transaction number is\\s+([A-Z0-9]{6,})"
+      },
+      "sample": "Dear Abebe, You have transferred ETB 300.00 to Hana Girma (2519****4321) on 12/12/2026 18:22:10. Your transaction number is DLC8XK2M9P. The service fee is ETB 0.00. Your current E-Money Account balance is ETB 1,520.40. Thank you for using telebirr Ethio telecom"
+    },
+    {
+      "id": "telebirr_en_received",
+      "version": 1,
+      "provider": "telebirr",
+      "providerName": "telebirr",
+      "accountKind": "mobile_money",
+      "language": "en",
+      "senders": ["telebirr", "127"],
+      "match": "you have received",
+      "type": "credit",
+      "currency": "ETB",
+      "priority": 20,
+      "transferKeywords": ["commercial bank", "awash bank", "bank of abyssinia", "dashen bank"],
+      "fields": {
+        "amount": "received\\s+(?:ETB|Birr)\\s*([\\d,]+(?:\\.\\d+)?)",
+        "balance": "balance is\\s+(?:ETB|Birr)\\s*([\\d,]+(?:\\.\\d+)?)",
+        "counterparty": "\\bfrom\\s+(.{2,60}?)\\s*(?:\\(|\\s+on\\b)",
+        "reference": "transaction number is\\s+([A-Z0-9]{6,})"
+      },
+      "sample": "Dear Abebe, You have received ETB 2,000.00 from Commercial Bank of Ethiopia (1000****6789) on 12/12/2026 19:01:44. Your transaction number is DLC9QW7E3R. Your current E-Money Account balance is ETB 3,520.40. Thank you for using telebirr Ethio telecom"
+    },
+    {
+      "id": "telebirr_am_sent",
+      "version": 1,
+      "provider": "telebirr",
+      "providerName": "telebirr",
+      "accountKind": "mobile_money",
+      "language": "am",
+      "senders": ["telebirr", "127"],
+      "match": "አስተላልፈዋል|ከፍለዋል",
+      "type": "debit",
+      "currency": "ETB",
+      "priority": 20,
+      "caseInsensitive": false,
+      "fields": {
+        "amount": "ብር\\s*([\\d,]+(?:\\.\\d+)?)\\s*ወደ",
+        "balance": "ቀሪ\\s*ሂሳብዎ\\s*ብር\\s*([\\d,]+(?:\\.\\d+)?)",
+        "counterparty": "ወደ\\s+(.{2,60}?)\\s*\\(",
+        "reference": "የግብይት\\s*ቁጥር\\s*([A-Z0-9]{6,})"
+      },
+      "sample": "ውድ ደንበኛ፣ ብር 300.00 ወደ ሀና ግርማ (2519****4321) በ12/12/2026 18:22:10 አስተላልፈዋል። የግብይት ቁጥር DLC8XK2M9P ነው። ቀሪ ሂሳብዎ ብር 1,520.40 ነው። telebirrን ስለተጠቀሙ እናመሰግናለን።"
+    },
+    {
+      "id": "telebirr_am_received",
+      "version": 1,
+      "provider": "telebirr",
+      "providerName": "telebirr",
+      "accountKind": "mobile_money",
+      "language": "am",
+      "senders": ["telebirr", "127"],
+      "match": "ተቀብለዋል",
+      "type": "credit",
+      "currency": "ETB",
+      "priority": 20,
+      "caseInsensitive": false,
+      "fields": {
+        "amount": "ብር\\s*([\\d,]+(?:\\.\\d+)?)\\s*ተቀብለዋል",
+        "balance": "ቀሪ\\s*ሂሳብዎ\\s*ብር\\s*([\\d,]+(?:\\.\\d+)?)",
+        "counterparty": "፣\\s*ከ(.{2,60}?)\\s*\\(",
+        "reference": "የግብይት\\s*ቁጥር\\s*([A-Z0-9]{6,})"
+      },
+      "sample": "ውድ ደንበኛ፣ ከአበበ ከበደ (2519****5678) ብር 500.00 ተቀብለዋል። የግብይት ቁጥር DLD1AB2C3D ነው። ቀሪ ሂሳብዎ ብር 2,020.40 ነው።"
+    },
+    {
+      "id": "awash_en_auto",
+      "version": 1,
+      "provider": "awash",
+      "providerName": "Awash Bank",
+      "accountKind": "bank",
+      "language": "en",
+      "senders": ["AwashBank", "Awash"],
+      "match": "your account .{0,30}has been (?:debited|credited)",
+      "type": "auto",
+      "debitKeywords": ["debited"],
+      "creditKeywords": ["credited"],
+      "currency": "ETB",
+      "priority": 15,
+      "fields": {
+        "amount": "(?:debited|credited)\\s+(?:with\\s+)?(?:ETB|Birr)\\s*([\\d,]+(?:\\.\\d+)?)",
+        "balance": "available balance:?\\s*(?:ETB|Birr)\\s*([\\d,]+(?:\\.\\d+)?)",
+        "account": "account\\s+([\\d*]{4,})",
+        "reference": "ref:?\\s*([A-Z0-9]{6,})"
+      },
+      "sample": "Dear Customer, your account 0132****001 has been debited ETB 450.00 on 2026-12-10. Available balance: ETB 9,550.00. Ref: AWB123456"
+    },
+    {
+      "id": "boa_en_auto",
+      "version": 1,
+      "provider": "boa",
+      "providerName": "Bank of Abyssinia",
+      "accountKind": "bank",
+      "language": "en",
+      "senders": ["BoA", "BankofAbyssinia"],
+      "match": "has been (?:withdrawn|deposited)",
+      "type": "auto",
+      "debitKeywords": ["withdrawn"],
+      "creditKeywords": ["deposited"],
+      "currency": "ETB",
+      "priority": 15,
+      "fields": {
+        "amount": "(?:ETB|USD)\\s*([\\d,]+(?:\\.\\d+)?)\\s+has been",
+        "currency": "(ETB|USD)\\s*[\\d,]+(?:\\.\\d+)?\\s+has been",
+        "balance": "balance\\s*:?\\s*(?:ETB|USD)\\s*([\\d,]+(?:\\.\\d+)?)",
+        "account": "account\\s+([\\d*]{4,})",
+        "reference": "ref\\s*:?\\s*([A-Z0-9]{6,})"
+      },
+      "sample": "Dear Customer, ETB 2,500.00 has been withdrawn from your account 12****89 on 11-Dec-2026. Balance ETB 4,100.00. Ref BOA9988776"
+    },
+    {
+      "id": "generic_en_auto",
+      "version": 1,
+      "provider": "generic",
+      "providerName": "Other bank",
+      "accountKind": "bank",
+      "language": "en",
+      "senders": [],
+      "match": "(?:debited|credited|withdrawn|deposited|received|sent|paid|transferred)",
+      "type": "auto",
+      "debitKeywords": ["debited", "withdrawn", "sent", "paid", "transferred", "purchase"],
+      "creditKeywords": ["credited", "deposited", "received", "refund"],
+      "currency": "ETB",
+      "priority": 0,
+      "enabledByDefault": false,
+      "fields": {
+        "amount": "(?:ETB|Birr|Br\\.?|USD)\\s*([\\d,]+(?:\\.\\d+)?)",
+        "balance": "balance[^0-9]{0,25}?([\\d,]+(?:\\.\\d+)?)"
+      },
+      "sample": "Your account has been debited ETB 75.00. Balance ETB 925.00"
+    }
+  ]
+}
