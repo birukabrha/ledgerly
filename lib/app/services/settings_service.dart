@@ -8,20 +8,40 @@ import 'storage_service.dart';
 enum HistoryRange {
   today,
   month,
-  threeMonths;
+  threeMonths,
+
+  /// A user-picked start date (e.g. their salary day), capped like the rest.
+  custom;
+
+  /// The furthest back any import may read.
+  static const maxLookback = Duration(days: 90);
 
   String get labelKey => switch (this) {
         HistoryRange.today => 'range_today',
         HistoryRange.month => 'range_month',
         HistoryRange.threeMonths => 'range_3months',
+        HistoryRange.custom => 'range_custom',
       };
 
-  /// Start of the import window.
-  DateTime since(DateTime now) => switch (this) {
-        HistoryRange.today => DateTime(now.year, now.month, now.day),
+  static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  /// Earliest day a custom date may be (also the date picker's first day).
+  static DateTime earliest(DateTime now) => _day(now.subtract(maxLookback));
+
+  /// Start of the import window. For [custom], [customFrom] is used from the
+  /// start of that day, clamped to [earliest]..today; without one it falls
+  /// back to the 3-month window.
+  DateTime since(DateTime now, {DateTime? customFrom}) => switch (this) {
+        HistoryRange.today => _day(now),
         HistoryRange.month => now.subtract(const Duration(days: 30)),
-        HistoryRange.threeMonths => now.subtract(const Duration(days: 90)),
+        HistoryRange.threeMonths => now.subtract(maxLookback),
+        HistoryRange.custom => customFrom == null
+            ? now.subtract(maxLookback)
+            : _clampDay(_day(customFrom), earliest(now), _day(now)),
       };
+
+  static DateTime _clampDay(DateTime d, DateTime lo, DateTime hi) =>
+      d.isBefore(lo) ? lo : (d.isAfter(hi) ? hi : d);
 }
 
 /// UI / app preferences (language, currency, theme, onboarding, sync marks).
@@ -36,6 +56,13 @@ class SettingsService extends GetxService {
   final lastInboxSync = Rxn<DateTime>();
   final historyRange = HistoryRange.threeMonths.obs;
 
+  /// The picked day when [historyRange] is [HistoryRange.custom].
+  final historyFrom = Rxn<DateTime>();
+
+  /// Where the next full inbox import starts.
+  DateTime historyStart([DateTime? now]) =>
+      historyRange.value.since(now ?? DateTime.now(), customFrom: historyFrom.value);
+
   SettingsService init() {
     final m = _storage.readMap(StorageKeys.settings);
     language.value = (m['language'] as String?) ?? _deviceLanguage();
@@ -47,6 +74,7 @@ class SettingsService extends GetxService {
     final s = m['lastInboxSync'] as String?;
     lastInboxSync.value = s == null ? null : DateTime.tryParse(s);
     historyRange.value = HistoryRange.values.asNameMap()[m['historyRange']] ?? HistoryRange.threeMonths;
+    historyFrom.value = DateTime.tryParse((m['historyFrom'] as String?) ?? '');
 
     everAll([
       language,
@@ -56,6 +84,7 @@ class SettingsService extends GetxService {
       autoRefreshTemplates,
       lastInboxSync,
       historyRange,
+      historyFrom,
     ], (_) => _persist());
     return this;
   }
@@ -84,5 +113,6 @@ class SettingsService extends GetxService {
         'autoRefreshTemplates': autoRefreshTemplates.value,
         'lastInboxSync': lastInboxSync.value?.toIso8601String(),
         'historyRange': historyRange.value.name,
+        'historyFrom': historyFrom.value?.toIso8601String(),
       });
 }

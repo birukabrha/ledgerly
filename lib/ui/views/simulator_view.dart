@@ -16,11 +16,12 @@ class SimulatorView extends GetView<SimulatorController> {
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 40), children: [
           Obx(() => DropdownButtonFormField<String?>(
                 initialValue: controller.sender.value,
+                isExpanded: true,
                 decoration: InputDecoration(labelText: 'sender'.tr),
                 items: [
-                  DropdownMenuItem(value: null, child: Text('auto_detect'.tr)),
+                  DropdownMenuItem(value: null, child: Text('auto_detect'.tr, overflow: TextOverflow.ellipsis)),
                   ...controller.senders.active
-                      .map((s) => DropdownMenuItem(value: s.address, child: Text('${s.label} (${s.address})'))),
+                      .map((s) => DropdownMenuItem(value: s.address, child: Text('${s.label} (${s.address})', overflow: TextOverflow.ellipsis))),
                 ],
                 onChanged: (v) => controller.sender.value = v,
               )),

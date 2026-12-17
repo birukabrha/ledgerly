@@ -139,7 +139,7 @@ class AndroidSmsService extends GetxService with WidgetsBindingObserver {
       final bulk = full || _settings.lastInboxSync.value == null;
       final startedAt = DateTime.now();
       final since = bulk
-          ? _settings.historyRange.value.since(startedAt)
+          ? _settings.historyStart(startedAt)
           : _settings.lastInboxSync.value!.subtract(const Duration(minutes: 5));
       final messages = (await Telephony.instance.getInboxSms(
         columns: const [SmsColumn.ADDRESS, SmsColumn.BODY, SmsColumn.DATE],

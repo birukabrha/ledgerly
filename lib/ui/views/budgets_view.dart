@@ -21,13 +21,14 @@ class BudgetsView extends GetView<BudgetsController> {
       content: Obx(() => Column(mainAxisSize: MainAxisSize.min, children: [
             DropdownButtonFormField<String?>(
               initialValue: controller.scope.value,
+              isExpanded: true, // fill the dialog; long category names ellipsize
               decoration: InputDecoration(labelText: 'budget_scope'.tr),
               borderRadius: BorderRadius.circular(16),
               items: [
-                DropdownMenuItem(value: null, child: Text('overall_budget'.tr)),
+                DropdownMenuItem(value: null, child: Text('overall_budget'.tr, overflow: TextOverflow.ellipsis)),
                 ...controller.categories.categories
                     .where((c) => c.appliesTo(TxnType.debit))
-                    .map((c) => DropdownMenuItem(value: c.id, child: Text(c.label(lang)))),
+                    .map((c) => DropdownMenuItem(value: c.id, child: Text(c.label(lang), overflow: TextOverflow.ellipsis))),
               ],
               onChanged: (v) => controller.scope.value = v,
             ),

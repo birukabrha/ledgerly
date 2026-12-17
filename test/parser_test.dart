@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ledgerly/app/data/defaults.dart';
 import 'package:ledgerly/app/models/entities.dart';
 import 'package:ledgerly/app/models/sms_template.dart';
 import 'package:ledgerly/app/models/transaction.dart';
@@ -67,14 +68,19 @@ void main() {
     test('telebirr English + Amharic', () {
       final s = parse('127', templates.firstWhere((t) => t.id == 'telebirr_en_sent').sample!);
       expect(s.type, TxnType.debit);
-      expect(s.amount, 300.0);
+      expect(s.template.id, 'telebirr_en_sent');
+      expect(s.amount, 150.0);
       expect(s.counterparty, 'Hana Girma');
-      expect(s.reference, 'DLC8XK2M9P');
-      expect(s.balance, 1520.40);
+      expect(s.reference, 'DLG0AAA1AA');
+      expect(s.balance, 309.58);
 
       final r = parse('telebirr', templates.firstWhere((t) => t.id == 'telebirr_en_received').sample!);
+      expect(r.template.id, 'telebirr_en_received');
       expect(r.type, TxnType.credit);
-      expect(r.transferHint, isTrue); // came from a bank
+      expect(r.amount, 1000.0);
+      expect(r.counterparty, 'Selam Tesfaye');
+      expect(r.balance, 3592.58);
+      expect(r.transferHint, isFalse); // from a person, not a bank
 
       final am = parse('telebirr', templates.firstWhere((t) => t.id == 'telebirr_am_sent').sample!);
       expect(am.type, TxnType.debit);
@@ -88,6 +94,60 @@ void main() {
       expect(amr.amount, 500.0);
     });
 
+    test('telebirr real formats: bank, fuel, merchant, bill', () {
+      ParsedSms p(String id) {
+        final r = parse('telebirr', templates.firstWhere((t) => t.id == id).sample!);
+        expect(r.template.id, id, reason: 'picked by the specific template');
+        return r;
+      }
+
+      final toBank = p('telebirr_en_to_bank');
+      expect(toBank.type, TxnType.debit);
+      expect(toBank.amount, 1000.0);
+      expect(toBank.balance, 2592.58);
+      expect(toBank.counterparty, 'Bank of Abyssinia');
+      expect(toBank.reference, 'DLE0AAA4DD'); // not the empty bank reference
+      expect(toBank.transferHint, isTrue);
+
+      final fromBank = p('telebirr_en_from_bank');
+      expect(fromBank.type, TxnType.credit);
+      expect(fromBank.amount, 3800.0);
+      expect(fromBank.balance, 5030.58);
+      expect(fromBank.counterparty, 'Bank of Abyssinia');
+      expect(fromBank.reference, 'DLE0AAA5EE');
+      expect(fromBank.transferHint, isTrue);
+
+      final fuel = p('telebirr_en_fuel');
+      expect(fuel.type, TxnType.debit);
+      expect(fuel.amount, 2500.0);
+      expect(fuel.balance, 1092.58);
+      expect(fuel.counterparty, 'SAMPLE FUEL STATION');
+      expect(fuel.reference, 'DLE0AAA3CC');
+
+      final shop = p('telebirr_en_merchant');
+      expect(shop.amount, 253.81);
+      expect(shop.balance, 914.58);
+      expect(shop.counterparty, 'SAMPLE MOBILITY SHARE COMPANY');
+      expect(shop.reference, 'DLD0AAA6FF');
+
+      final bill = p('telebirr_en_bill');
+      expect(bill.amount, 3700.01);
+      expect(bill.balance, 18684.96);
+      expect(bill.counterparty, '800000000');
+      expect(bill.reference, 'DJU0AAA7GG');
+    });
+
+    test('pasted telebirr texts (unknown sender) pick the specific template', () {
+      final enabled = templates.where((t) => t.enabledByDefault).toList();
+      for (final id in [
+        'telebirr_en_sent', 'telebirr_en_received', 'telebirr_en_to_bank', 'telebirr_en_from_bank',
+        'telebirr_en_fuel', 'telebirr_en_merchant', 'telebirr_en_bill',
+      ]) {
+        final body = templates.firstWhere((t) => t.id == id).sample!;
+        expect(engine.parse(null, body, enabled)?.template.id, id);
+      }
+    });
+
     test('auto type templates resolve by keyword', () {
       final d = parse('BoA', 'Dear Customer, USD 40.00 has been deposited to your account 12****89 on 11-Dec-2026. Balance USD 140.00. Ref BOA0001112');
       expect(d.type, TxnType.credit);
@@ -95,6 +155,64 @@ void main() {
       final a = parse('AwashBank', 'Dear Customer, your account 0132****001 has been credited with ETB 1,000.00 on 2026-12-10. Available balance: ETB 10,550.00. Ref: AWB654321');
       expect(a.type, TxnType.credit);
       expect(a.balance, 10550.0);
+    });
+
+    test('Bank of Abyssinia credit / debit (real format)', () {
+      final c = parse('BoA', templates.firstWhere((t) => t.id == 'boa_en_credit').sample!);
+      expect(c.template.id, 'boa_en_credit');
+      expect(c.type, TxnType.credit);
+      expect(c.amount, 1500.0);
+      expect(c.currency, 'ETB');
+      expect(c.balance, 1553.36);
+      expect(c.accountMask, '1*****23');
+      expect(c.counterparty, 'Hana Girma Tadesse');
+      expect(c.reference, 'FT26350ABCDE12345');
+      expect(c.accountId, 'boa:1*****23');
+
+      final d = parse('BoA', templates.firstWhere((t) => t.id == 'boa_en_debit').sample!);
+      expect(d.template.id, 'boa_en_debit');
+      expect(d.type, TxnType.debit);
+      expect(d.amount, 1005.41);
+      expect(d.balance, 53.36);
+      expect(d.reference, 'FT26348FGHIJ67890');
+      expect(d.accountId, 'boa:1*****23');
+    });
+
+    test('M-PESA received / sent / merchant payment', () {
+      final r = parse('M-PESA', templates.firstWhere((t) => t.id == 'mpesa_en_received').sample!);
+      expect(r.template.id, 'mpesa_en_received');
+      expect(r.type, TxnType.credit);
+      expect(r.amount, 1100.0);
+      expect(r.balance, 1103.90);
+      expect(r.counterparty, 'CBE Birr - AbebeKebede');
+      expect(r.reference, 'ULF000AAA1');
+      expect(r.transferHint, isTrue);
+      expect(r.accountId, 'mpesa:main');
+
+      final s = parse('M-PESA', templates.firstWhere((t) => t.id == 'mpesa_en_sent').sample!);
+      expect(s.template.id, 'mpesa_en_sent');
+      expect(s.type, TxnType.debit);
+      expect(s.amount, 90.63);
+      expect(s.balance, 3.90);
+      expect(s.counterparty, 'Hana Girma Tadesse');
+      expect(s.reference, 'UL900AAA2B');
+      expect(s.transferHint, isFalse);
+
+      final p = parse('M-PESA', templates.firstWhere((t) => t.id == 'mpesa_en_paid').sample!);
+      expect(p.template.id, 'mpesa_en_paid');
+      expect(p.type, TxnType.debit);
+      expect(p.amount, 460.0);
+      expect(p.balance, 643.90);
+      expect(p.counterparty, 'London Cafe');
+      expect(p.reference, 'ULF600AAA3');
+    });
+
+    test('pasted BoA / M-PESA texts (unknown sender) pick the right template', () {
+      final enabled = templates.where((t) => t.enabledByDefault).toList();
+      for (final id in ['boa_en_credit', 'boa_en_debit', 'mpesa_en_received', 'mpesa_en_sent', 'mpesa_en_paid']) {
+        final body = templates.firstWhere((t) => t.id == id).sample!;
+        expect(engine.parse(null, body, enabled)?.template.id, id);
+      }
     });
 
     test('sender scoping: CBE text from unknown sender only parses when sender is unknown (paste)', () {
@@ -221,7 +339,7 @@ void main() {
 
   group('suggestion & transfers', () {
     LedgerTransaction tx(String id, TxnType type, double amt, String acct,
-            {String? cp, String? cat, DateTime? at, String provider = 'cbe'}) =>
+            {String? cp, String? cat, DateTime? at, String provider = 'cbe', String? raw}) =>
         LedgerTransaction(
             id: id,
             type: type,
@@ -233,6 +351,7 @@ void main() {
             counterparty: cp,
             timestamp: at ?? DateTime(2026, 12, 1, 10),
             source: TxnSource.paste,
+            rawText: raw,
             categoryId: cat,
             categoryConfirmed: cat != null);
     const cats = [
@@ -254,6 +373,24 @@ void main() {
       final s = CategorySuggester.suggest(
           tx('n', TxnType.debit, 10, 'a', cp: 'Tomoca Cafe'), const [], cats);
       expect(s?.categoryId, 'food');
+    });
+
+    test('keyword fallback ignores provider footers, links and promos', () {
+      String? cat(String id, TxnType type) {
+        final body = templates.firstWhere((t) => t.id == id).sample!;
+        final p = engine.parse(null, body, templates)!;
+        return CategorySuggester.suggest(
+                tx('k', type, p.amount, 'a', cp: p.counterparty, raw: body), const [], kDefaultCategories)
+            ?.categoryId;
+      }
+
+      // "Ethio telecom" footer / "pay electricity, water…" promo must not win.
+      expect(cat('telebirr_en_fuel', TxnType.debit), 'transport');
+      expect(cat('telebirr_en_merchant', TxnType.debit), 'transport');
+      expect(cat('telebirr_en_bill', TxnType.debit), 'bills');
+      expect(cat('telebirr_en_sent', TxnType.debit), isNull);
+      // "safaricom.et" receipt link must not make every M-PESA payment a bill.
+      expect(cat('mpesa_en_paid', TxnType.debit), 'food'); // "London Cafe"
     });
 
     test('pairs bank debit with mobile-money credit', () {

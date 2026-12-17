@@ -13,9 +13,9 @@ import 'ingestion_service.dart';
 /// Cross-platform text intake — the iOS parity path for SMS ingestion
 /// (and an extra convenience on Android):
 ///
-///  * Share Sheet: select an SMS in Messages → Share → Ledgerly.
+///  * Share Sheet: select an SMS in Messages → Share → Mezgeb.
 ///  * Deep link / iOS Shortcuts automation:
-///      `ledgerly://import?sender=CBE&text=<url-encoded` SMS body>
+///      `mezgeb://import?sender=CBE&text=<url-encoded` SMS body>
 ///    A personal automation "When I get a message from CBE → Open URL" makes
 ///    iPhone ingestion nearly hands-free.
 ///  * Clipboard: "Paste SMS" on Home reads copied bank texts.
@@ -80,7 +80,7 @@ class ShareIntakeService extends GetxService {
   }
 
   void _handleUri(Uri uri) {
-    if (uri.scheme != 'ledgerly' || uri.host != 'import') return;
+    if (uri.scheme != 'mezgeb' || uri.host != 'import') return;
     final text = uri.queryParameters['text'];
     if (text == null || text.trim().isEmpty) return;
     _enqueue(IncomingMessage(

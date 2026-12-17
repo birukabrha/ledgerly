@@ -69,8 +69,11 @@ class CategorySuggester {
       }
     }
 
-    // Fallback: category keywords against counterparty + raw text.
-    final hay = '${t.counterparty ?? ''} ${t.rawText ?? ''}'.toLowerCase();
+    // Fallback: category keywords against the counterparty and the part of
+    // the SMS that describes this transaction. Footers, links and promos
+    // ("Ethio telecom", "safaricom.et", "pay electricity, water…") would
+    // otherwise send every message from a provider to the same category.
+    final hay = '${t.counterparty ?? ''} ${describingText(t.rawText)}'.toLowerCase();
     for (final c in categories) {
       if (!c.appliesTo(t.type)) continue;
       for (final k in c.keywords) {
@@ -80,5 +83,15 @@ class CategorySuggester {
       }
     }
     return null;
+  }
+
+  /// The SMS up to its balance sentence (where every bank / wallet format
+  /// ends the transaction description), with links removed.
+  static String describingText(String? raw) {
+    if (raw == null) return '';
+    var s = raw.replaceAll(RegExp(r'https?://\S+'), ' ');
+    final cut = RegExp(r'balance|ቀሪ', caseSensitive: false).firstMatch(s);
+    if (cut != null) s = s.substring(0, cut.start);
+    return s;
   }
 }

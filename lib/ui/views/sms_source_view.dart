@@ -5,10 +5,10 @@ import 'package:get/get.dart';
 
 import '../../app/routes/app_routes.dart';
 import '../../app/services/android_sms_service.dart';
-import '../../app/services/settings_service.dart';
 import '../../app/theme/app_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/glass.dart';
+import '../widgets/history_range_picker.dart';
 import '../widgets/motion.dart';
 
 /// Platform-aware ingestion settings. Android: permission + inbox sync.
@@ -23,7 +23,6 @@ class SmsSourceView extends GetView<AndroidSmsService> {
       );
 
   Widget _android(BuildContext context) => Obx(() {
-        final settings = Get.find<SettingsService>();
         final state = controller.permission.value;
         final sync = controller.lastSync.value;
         final syncing = controller.syncing.value;
@@ -82,14 +81,8 @@ class SmsSourceView extends GetView<AndroidSmsService> {
             SectionHeader('history_title'.tr),
             GlassCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                GlassSegmented<HistoryRange>(
-                  dense: true,
-                  values: HistoryRange.values,
-                  value: settings.historyRange.value,
-                  label: (r) => r.labelKey.tr,
-                  onChanged: (r) => settings.historyRange.value = r,
-                ),
-                const SizedBox(height: 10),
+                const HistoryRangePicker(),
+                const SizedBox(height: 6),
                 Text('reimport_hint'.tr, style: t.bodySmall),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
@@ -138,7 +131,7 @@ class SmsSourceView extends GetView<AndroidSmsService> {
       Card(
         child: Padding(
           padding: const EdgeInsets.all(12),
-          child: SelectableText('ledgerly://import?sender=CBE&text=[Message]',
+          child: SelectableText('mezgeb://import?sender=CBE&text=[Message]',
               style: const TextStyle(fontFamily: 'monospace')),
         ),
       ),

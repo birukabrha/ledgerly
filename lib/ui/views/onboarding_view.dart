@@ -3,10 +3,10 @@ import 'package:get/get.dart';
 
 import '../../app/controllers/onboarding_controller.dart';
 import '../../app/services/android_sms_service.dart';
-import '../../app/services/settings_service.dart';
 import '../../app/theme/app_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/glass.dart';
+import '../widgets/history_range_picker.dart';
 import '../widgets/motion.dart';
 
 class OnboardingView extends GetView<OnboardingController> {
@@ -125,14 +125,8 @@ class OnboardingView extends GetView<OnboardingController> {
                             children: [
                               Text('history_title'.tr, style: t.titleSmall),
                               const SizedBox(height: 10),
-                              GlassSegmented<HistoryRange>(
-                                dense: true,
-                                values: HistoryRange.values,
-                                value: controller.settings.historyRange.value,
-                                label: (r) => r.labelKey.tr,
-                                onChanged: controller.setHistoryRange,
-                              ),
-                              const SizedBox(height: 8),
+                              const HistoryRangePicker(),
+                              const SizedBox(height: 4),
                               Text('history_hint'.tr, style: t.bodySmall),
                             ],
                           ),

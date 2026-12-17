@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "manifestVersion": 1,
+  "manifestVersion": 3,
   "minAppVersion": "1.0.0",
-  "updatedAt": "2026-12-16T00:00:00Z",
+  "updatedAt": "2026-12-17T00:00:00Z",
   "notes": "Bundled baseline. Message formats are modelled on common Ethiopian bank / mobile-money SMS and MUST be verified against real messages before release.",
   "templates": [
     {
@@ -110,7 +110,7 @@
         "counterparty": "\\bto\\s+(.{2,60}?)\\s*(?:\\(|\\s+on\\b)",
         "reference": "transaction number is\\s+([A-Z0-9]{6,})"
       },
-      "sample": "Dear Abebe, You have transferred ETB 300.00 to Hana Girma (2519****4321) on 12/12/2026 18:22:10. Your transaction number is DLC8XK2M9P. The service fee is ETB 0.00. Your current E-Money Account balance is ETB 1,520.40. Thank you for using telebirr Ethio telecom"
+      "sample": "Dear Abebe \nYou have transferred ETB 150.00 to Hana Girma (2519****1234) on 16/12/2026 17:20:28. Your transaction number is DLG0AAA1AA. The service fee is  ETB 1.74 and  15% VAT on the service fee is ETB 0.26. Your current E-Money Account  balance is ETB 309.58. To download your payment information please click this link: https://transactioninfo.ethiotelecom.et/receipt/DLG0AAA1AA.\n\nThank you for using telebirr\nEthio telecom"
     },
     {
       "id": "telebirr_en_received",
@@ -131,7 +131,109 @@
         "counterparty": "\\bfrom\\s+(.{2,60}?)\\s*(?:\\(|\\s+on\\b)",
         "reference": "transaction number is\\s+([A-Z0-9]{6,})"
       },
-      "sample": "Dear Abebe, You have received ETB 2,000.00 from Commercial Bank of Ethiopia (1000****6789) on 12/12/2026 19:01:44. Your transaction number is DLC9QW7E3R. Your current E-Money Account balance is ETB 3,520.40. Thank you for using telebirr Ethio telecom"
+      "sample": "Dear Abebe \nYou have received ETB 1,000.00 from Selam Tesfaye(2519****5678)  on 14/12/2026 20:01:29. Your transaction number is DLE0AAA2BB. Your current E-Money Account balance is ETB 3,592.58.\nThank you for using telebirr\nEthio telecom"
+    },
+    {
+      "id": "telebirr_en_to_bank",
+      "version": 1,
+      "provider": "telebirr",
+      "providerName": "telebirr",
+      "accountKind": "mobile_money",
+      "language": "en",
+      "senders": ["telebirr", "127"],
+      "match": "transferred\\s+ETB\\s*[\\d,.]+\\s+successfully from your telebirr account",
+      "type": "debit",
+      "currency": "ETB",
+      "priority": 25,
+      "transferKeywords": ["account number"],
+      "fields": {
+        "amount": "transferred\\s+ETB\\s*([\\d,]+(?:\\.\\d+)?)",
+        "balance": "balance is\\s+ETB\\s*([\\d,]+(?:\\.\\d+)?)",
+        "counterparty": "\\bto\\s+(.{2,60}?)\\s+account number",
+        "reference": "telebirr transaction number is\\s+([A-Z0-9]{6,})"
+      },
+      "sample": "Dear Abebe\nYou have transferred ETB 1,000.00 successfully from your telebirr account 251900000000 to Bank of Abyssinia account number 100000000 on 14/12/2026 19:58:03. Your telebirr transaction number is DLE0AAA4DD and your bank transaction number is . The service fee is  ETB 5.22 and  15% VAT on the service fee is ETB 0.78. Your current balance is ETB 2,592.58. To download your payment information please click this link: https://transactioninfo.ethiotelecom.et/receipt/DLE0AAA4DD\nThank you for using telebirr\nEthio telecom"
+    },
+    {
+      "id": "telebirr_en_from_bank",
+      "version": 1,
+      "provider": "telebirr",
+      "providerName": "telebirr",
+      "accountKind": "mobile_money",
+      "language": "en",
+      "senders": ["telebirr", "127"],
+      "match": "received\\s+ETB\\s*[\\d,.]+\\s+by transaction number",
+      "type": "credit",
+      "currency": "ETB",
+      "priority": 25,
+      "transferKeywords": ["to your telebirr account"],
+      "fields": {
+        "amount": "received\\s+ETB\\s*([\\d,]+(?:\\.\\d+)?)",
+        "balance": "balance is\\s+ETB\\s*([\\d,]+(?:\\.\\d+)?)",
+        "counterparty": "\\bfrom\\s+(.{2,60}?)\\s+to your telebirr",
+        "reference": "by transaction number\\s+([A-Z0-9]{6,})"
+      },
+      "sample": "Dear Abebe,\nYou have received  ETB 3,800.00 by transaction number DLE0AAA5EE on 2026-12-14 16:02:48 from Bank of Abyssinia to your telebirr Account 251900000000 - Abebe KEBEDE ALEMU. Your current balance is ETB 5,030.58.\nThank you for using telebirr\nEthio telecom"
+    },
+    {
+      "id": "telebirr_en_fuel",
+      "version": 1,
+      "provider": "telebirr",
+      "providerName": "telebirr",
+      "accountKind": "mobile_money",
+      "language": "en",
+      "senders": ["telebirr", "127"],
+      "match": "for fuel purchased from",
+      "type": "debit",
+      "currency": "ETB",
+      "priority": 25,
+      "fields": {
+        "amount": "paid\\s+ETB\\s*([\\d,]+(?:\\.\\d+)?)",
+        "balance": "balance is\\s+ETB\\s*([\\d,]+(?:\\.\\d+)?)",
+        "counterparty": "purchased from\\s+(?:\\d+\\s*-\\s*)?(.{2,60}?)\\s+for plate",
+        "reference": "transaction number is\\s+([A-Z0-9]{6,})"
+      },
+      "sample": "Dear Abebe\nYou have paid ETB 2,500.00 for fuel purchased from 500000 - SAMPLE FUEL STATION for plate number \n3AA12345 on 14/12/2026 20:10:42. Your transaction number is  DLE0AAA3CC. Your current balance is ETB 1,092.58. To download your payment information please click this link: https://transactioninfo.ethiotelecom.et/receipt/DLE0AAA3CC\nYou can also use telebirr to pay traffic fines, electricity, water, DSTV, CANAL+ and other payments.Thank you for using telebirr\nEthio telecom"
+    },
+    {
+      "id": "telebirr_en_merchant",
+      "version": 1,
+      "provider": "telebirr",
+      "providerName": "telebirr",
+      "accountKind": "mobile_money",
+      "language": "en",
+      "senders": ["telebirr", "127"],
+      "match": "you have paid\\s+ETB\\s*[\\d,.]+\\s+for\\s+.{2,60}?\\s+to\\s+\\d+\\s*-",
+      "type": "debit",
+      "currency": "ETB",
+      "priority": 25,
+      "fields": {
+        "amount": "paid\\s+ETB\\s*([\\d,]+(?:\\.\\d+)?)",
+        "balance": "balance is\\s+ETB\\s*([\\d,]+(?:\\.\\d+)?)",
+        "counterparty": "\\bto\\s+\\d+\\s*-\\s*(.{2,80}?)\\s+on\\s+\\d",
+        "reference": "transaction number is\\s+([A-Z0-9]{6,})"
+      },
+      "sample": "Dear Abebe\n You have paid ETB 253.81 for transport service to 500001 - SAMPLE MOBILITY SHARE COMPANY\non 13/12/2026 18:45:33.\nYour transaction number is  DLD0AAA6FF. Your current balance is ETB 914.58.To download your payment information please click this link: https://transactioninfo.ethiotelecom.et/receipt/DLD0AAA6FF\nThank you for using telebirr\nEthio telecom"
+    },
+    {
+      "id": "telebirr_en_bill",
+      "version": 1,
+      "provider": "telebirr",
+      "providerName": "telebirr",
+      "accountKind": "mobile_money",
+      "language": "en",
+      "senders": ["telebirr", "127"],
+      "match": "to pay bill for",
+      "type": "debit",
+      "currency": "ETB",
+      "priority": 25,
+      "fields": {
+        "amount": "paid\\s+ETB\\s*([\\d,]+(?:\\.\\d+)?)",
+        "balance": "balance is\\s+ETB\\s*([\\d,]+(?:\\.\\d+)?)",
+        "counterparty": "pay bill for\\s+(\\S+?)\\s+on\\s+\\d",
+        "reference": "transaction number is\\s+([A-Z0-9]{6,})"
+      },
+      "sample": "Dear Abebe\nYou have paid ETB 3,700.01 to pay bill for 800000000 on 30/10/2026 22:04:27. Your transaction number is DJU0AAA7GG. Your telebirr account balance is  ETB 18,684.96. To download your payment information please click this link: https://transactioninfo.ethiotelecom.et/receipt/DJU0AAA7GG\nThank you for using telebirr\nEthio telecom"
     },
     {
       "id": "telebirr_am_sent",
@@ -219,6 +321,112 @@
         "reference": "ref\\s*:?\\s*([A-Z0-9]{6,})"
       },
       "sample": "Dear Customer, ETB 2,500.00 has been withdrawn from your account 12****89 on 11-Dec-2026. Balance ETB 4,100.00. Ref BOA9988776"
+    },
+    {
+      "id": "boa_en_credit",
+      "version": 1,
+      "provider": "boa",
+      "providerName": "Bank of Abyssinia",
+      "accountKind": "bank",
+      "language": "en",
+      "senders": ["BoA", "BankofAbyssinia"],
+      "match": "your account\\s+[\\d*]{4,}\\s+was credited with",
+      "type": "credit",
+      "currency": "ETB",
+      "priority": 20,
+      "transferKeywords": ["telebirr", "m-pesa", "mpesa", "cbe birr"],
+      "fields": {
+        "amount": "credited with\\s+(?:ETB|USD)\\s*([\\d,]+(?:\\.\\d+)?)",
+        "currency": "credited with\\s+(ETB|USD)",
+        "balance": "available balance:?\\s*(?:ETB|USD)\\s*([\\d,]+(?:\\.\\d+)?)",
+        "account": "your account\\s+([\\d*]{4,})",
+        "counterparty": "credited with\\s+(?:ETB|USD)\\s*[\\d,.]+\\s+by\\s+(.{2,60}?)\\.\\s+Available",
+        "reference": "slip/\\?trx=([A-Z0-9]{6,})"
+      },
+      "sample": "Dear Abebe, your account 1*****23 was credited with ETB 1,500.00 by Hana Girma Tadesse. Available Balance: ETB 1,553.36.\nReceipt: https://cs.bankofabyssinia.com/slip/?trx=FT26350ABCDE12345\nFeedback: https://cs.bankofabyssinia.com/cs/?trx=CFT26350ABCDE\nLink your Fayda: https://cs.bankofabyssinia.com/fayda_connect \nFor help, call 8397 (24/7 Toll-Free). Bank of Abyssinia."
+    },
+    {
+      "id": "boa_en_debit",
+      "version": 1,
+      "provider": "boa",
+      "providerName": "Bank of Abyssinia",
+      "accountKind": "bank",
+      "language": "en",
+      "senders": ["BoA", "BankofAbyssinia"],
+      "match": "your account\\s+[\\d*]{4,}\\s+was debited with",
+      "type": "debit",
+      "currency": "ETB",
+      "priority": 20,
+      "fields": {
+        "amount": "debited with\\s+(?:ETB|USD)\\s*([\\d,]+(?:\\.\\d+)?)",
+        "currency": "debited with\\s+(ETB|USD)",
+        "balance": "available balance:?\\s*(?:ETB|USD)\\s*([\\d,]+(?:\\.\\d+)?)",
+        "account": "your account\\s+([\\d*]{4,})",
+        "reference": "slip/\\?trx=([A-Z0-9]{6,})"
+      },
+      "sample": "Dear Abebe, your account 1*****23 was debited with ETB 1,005.41. Available Balance: ETB 53.36.\nReceipt: https://cs.bankofabyssinia.com/slip/?trx=FT26348FGHIJ67890\nFeedback: https://cs.bankofabyssinia.com/cs/?trx=DFT26348FGHIJ\nLink your Fayda: https://cs.bankofabyssinia.com/fayda_connect \nFor help, call 8397 (24/7 Toll-Free). Bank of Abyssinia."
+    },
+    {
+      "id": "mpesa_en_received",
+      "version": 1,
+      "provider": "mpesa",
+      "providerName": "M-PESA",
+      "accountKind": "mobile_money",
+      "language": "en",
+      "senders": ["M-PESA", "MPESA"],
+      "match": "you have received\\s+[\\d,]+(?:\\.\\d+)?\\s*Birr",
+      "type": "credit",
+      "currency": "ETB",
+      "priority": 20,
+      "transferKeywords": ["cbe birr", "telebirr", "commercial bank", "abyssinia", "awash", "dashen"],
+      "fields": {
+        "amount": "received\\s+([\\d,]+(?:\\.\\d+)?)\\s*Birr",
+        "balance": "M-PESA\\s+balance\\s+is\\s+([\\d,]+(?:\\.\\d+)?)",
+        "counterparty": "\\bfrom\\s+(.{2,80}?)\\s+on\\s+\\d{1,2}/\\d{1,2}/",
+        "reference": "Transaction number\\s+(?:is\\s+)?([A-Z0-9]{6,})"
+      },
+      "sample": "Dear Abebe, you have received 1,100.00 Birr from   CBE Birr               - AbebeKebede  on 15/12/26 at 12:37 PM. Transaction number is ULF000AAA1. Your current M-PESA balance is 1,103.90 Birr. Get your receipt here: https://m-pesabusiness.safaricom.et/receipt/ULF000AAA1"
+    },
+    {
+      "id": "mpesa_en_sent",
+      "version": 1,
+      "provider": "mpesa",
+      "providerName": "M-PESA",
+      "accountKind": "mobile_money",
+      "language": "en",
+      "senders": ["M-PESA", "MPESA"],
+      "match": "you have sent\\s+[\\d,]+(?:\\.\\d+)?\\s*Birr",
+      "type": "debit",
+      "currency": "ETB",
+      "priority": 20,
+      "transferKeywords": ["cbe birr", "telebirr", "commercial bank", "abyssinia", "awash", "dashen"],
+      "fields": {
+        "amount": "sent\\s+([\\d,]+(?:\\.\\d+)?)\\s*Birr",
+        "balance": "M-PESA\\s+balance\\s+is\\s+([\\d,]+(?:\\.\\d+)?)",
+        "counterparty": "\\bto\\s+(.{2,80}?)\\s+(?:[\\d*]{6,}\\s+)?on\\s+\\d{1,2}/\\d{1,2}/",
+        "reference": "Transaction number\\s+(?:is\\s+)?([A-Z0-9]{6,})"
+      },
+      "sample": "Dear Abebe, you have sent 90.63 Birr to Hana Girma Tadesse 251700***000 on 9/12/26 at 1:43 PM. Transaction number UL900AAA2B. Transaction fee 0.00 Birr. Your current  M-PESA balance is 3.90 Birr. Get your receipt here: https://m-pesabusiness.safaricom.et/receipt/UL900AAA2B Get extra 20MB  when you buy 100MB daily bundle via M-PESA for 5 birr. To buy click https://bit.ly/M-PESA-SAFARICOM-ETHIOPIA. Use the below link to harmonize your M-PESA account with Fayda : https://m-pesabusiness.safaricom.et/nid/login"
+    },
+    {
+      "id": "mpesa_en_paid",
+      "version": 1,
+      "provider": "mpesa",
+      "providerName": "M-PESA",
+      "accountKind": "mobile_money",
+      "language": "en",
+      "senders": ["M-PESA", "MPESA"],
+      "match": "you have paid\\s+[\\d,]+(?:\\.\\d+)?\\s*Birr\\s+to",
+      "type": "debit",
+      "currency": "ETB",
+      "priority": 20,
+      "fields": {
+        "amount": "paid\\s+([\\d,]+(?:\\.\\d+)?)\\s*Birr",
+        "balance": "M-PESA\\s+balance\\s+is\\s+([\\d,]+(?:\\.\\d+)?)",
+        "counterparty": "\\bto\\s+(?:\\d+\\s*-\\s*)?(.{2,80}?)\\s+on\\s+\\d{1,2}/\\d{1,2}/",
+        "reference": "Transaction number\\s+(?:is\\s+)?([A-Z0-9]{6,})"
+      },
+      "sample": "Dear Abebe, you have paid 460.00 Birr to 50045 - London Cafe on 15/12/26 at 12:39 PM. Transaction number ULF600AAA3. Transaction Fee 0.00 Birr.Your  M-PESA balance is 643.90 Birr. Get your receipt here: https://m-pesabusiness.safaricom.et/receipt/ULF600AAA3 Get extra 20MB  when you buy 100MB daily bundle via M-PESA for 5 birr. To buy click https://bit.ly/M-PESA-SAFARICOM-ETHIOPIA"
     },
     {
       "id": "generic_en_auto",

@@ -18,56 +18,6 @@ import '../widgets/transaction_tile.dart';
 class HomeView extends GetView<HomeController> {
   const HomeView({super.key});
 
-  void _showAddMenu(BuildContext context) {
-    showGlassSheet(
-      SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(6, 0, 6, 12),
-              child: Text('add'.tr, style: Theme.of(context).textTheme.titleLarge),
-            ),
-            GlassGroup(children: [
-              GlassTile(
-                icon: Icons.content_paste_rounded,
-                color: AppColors.indigo,
-                title: 'paste_sms'.tr,
-                subtitle: 'paste_sms_hint'.tr,
-                chevron: true,
-                onTap: () {
-                  Get.back();
-                  controller.pasteFromClipboard();
-                },
-              ),
-              GlassTile(
-                icon: Icons.sms_rounded,
-                color: const Color(0xFF0891B2),
-                title: 'simulator'.tr,
-                subtitle: 'simulator_hint'.tr,
-                chevron: true,
-                onTap: () {
-                  Get.back();
-                  Get.toNamed(Routes.simulator);
-                },
-              ),
-              GlassTile(
-                icon: Icons.edit_note_rounded,
-                color: AppColors.violet,
-                title: 'add_manual'.tr,
-                chevron: true,
-                onTap: () {
-                  Get.back();
-                  ManualEntryController.open();
-                },
-              ),
-            ]),
-          ]),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
@@ -86,7 +36,7 @@ class HomeView extends GetView<HomeController> {
             child: const Icon(Icons.account_balance_wallet_rounded, color: Colors.white, size: 20),
           ),
           const SizedBox(width: 10),
-          Text('Ledgerly', style: t.titleLarge?.copyWith(fontSize: 24, letterSpacing: -0.8)),
+          Text('app_name'.tr, style: t.titleLarge?.copyWith(fontSize: 24, letterSpacing: -0.8)),
         ]),
         actions: [
           if (Platform.isIOS)
@@ -98,7 +48,8 @@ class HomeView extends GetView<HomeController> {
           const SizedBox(width: 8),
         ],
       ),
-      floatingActionButton: _GradientFab(label: 'add'.tr, onTap: () => _showAddMenu(context)),
+      // The Add button lives in ShellView's Scaffold (see HomeAddFab), so it
+      // floats above the nav bar instead of under it.
       body: Obx(() {
         // Reactive dependencies.
         controller.ledger.transactions.length;
@@ -187,6 +138,68 @@ class HomeView extends GetView<HomeController> {
           ],
         );
       }),
+    );
+  }
+}
+
+/// Home's "Add" button. Hosted by ShellView's Scaffold rather than HomeView's:
+/// the shell extends its body under the floating nav bar, so a FAB on the
+/// inner Scaffold would sit behind the bar. The outer Scaffold places it
+/// above `bottomNavigationBar` on every device.
+class HomeAddFab extends GetView<HomeController> {
+  const HomeAddFab({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      _GradientFab(label: 'add'.tr, onTap: () => _showAddMenu(context));
+
+  void _showAddMenu(BuildContext context) {
+    showGlassSheet(
+      SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 0, 6, 12),
+              child: Text('add'.tr, style: Theme.of(context).textTheme.titleLarge),
+            ),
+            GlassGroup(children: [
+              GlassTile(
+                icon: Icons.content_paste_rounded,
+                color: AppColors.indigo,
+                title: 'paste_sms'.tr,
+                subtitle: 'paste_sms_hint'.tr,
+                chevron: true,
+                onTap: () {
+                  Get.back();
+                  controller.pasteFromClipboard();
+                },
+              ),
+              GlassTile(
+                icon: Icons.sms_rounded,
+                color: const Color(0xFF0891B2),
+                title: 'simulator'.tr,
+                subtitle: 'simulator_hint'.tr,
+                chevron: true,
+                onTap: () {
+                  Get.back();
+                  Get.toNamed(Routes.simulator);
+                },
+              ),
+              GlassTile(
+                icon: Icons.edit_note_rounded,
+                color: AppColors.violet,
+                title: 'add_manual'.tr,
+                chevron: true,
+                onTap: () {
+                  Get.back();
+                  ManualEntryController.open();
+                },
+              ),
+            ]),
+          ]),
+        ),
+      ),
     );
   }
 }

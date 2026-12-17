@@ -1,7 +1,7 @@
-# Ledgerly
+# Mezgeb (መዝገብ)
 
 An offline-first expense and balance tracker for Android and iPhone, built with Flutter and GetX.
-Ledgerly turns bank and mobile-money SMS (English and Amharic) into per-account balances, a combined total, spending insights and soft budgets. It has no backend: all personal financial data stays on the device.
+Mezgeb turns bank and mobile-money SMS (English and Amharic) into per-account balances, a combined total, spending insights and soft budgets. It has no backend: all personal financial data stays on the device.
 
 ```
 flutter pub get
@@ -30,7 +30,7 @@ lib/
       template_service.dart          Git OTA sync + cache + user templates
       ingestion_service.dart         THE pipeline every message goes through
       android_sms_service.dart       Android: live SMS + inbox sync (iOS: "unsupported")
-      share_intake_service.dart      share sheet, ledgerly:// deep link, clipboard (both platforms)
+      share_intake_service.dart      share sheet, mezgeb:// deep link, clipboard (both platforms)
       ledger_service.dart            transactions, accounts, balances, totals
       category/sender/review/budget/settings/backup/app_lock/ad services
     routes/  theme/  data/           routes, theme + formatters, defaults, i18n, config
@@ -46,7 +46,7 @@ docs/ota/                            JSON Schema, example manifest, CI validator
 ```
 Android SMS (live / inbox sync) ─┐
 iOS / Android Share Sheet ───────┤
-ledgerly://import (iOS Shortcuts)├─► IngestionService.ingest()
+mezgeb://import (iOS Shortcuts)├─► IngestionService.ingest()
 Paste / Simulator ───────────────┘     whitelist gate → duplicate guard (fingerprint + provider/reference)
                                        → template parse ─(no match)→ Needs Review queue
                                        → account + balance (never overwritten by older SMS)
@@ -56,13 +56,13 @@ Paste / Simulator ───────────────┘     whitelist
 * **Android:** the app requests `READ_SMS` and `RECEIVE_SMS` at runtime, after an in-app explanation. It parses live SMS while the app is running. On every launch it runs an incremental inbox sync, which catches SMS that arrived while the app was closed, so no background isolate is needed. The first sync imports the last 90 days in bulk: confident category suggestions are applied automatically, and the rest go to "Categorize N".
 * **iOS:** apps can't read SMS on iOS, so there are three ways to bring messages in, all using the same engine:
   1. **Share Sheet.** This needs a Share Extension (see below).
-  2. **Shortcuts automation.** Automation → Message → Sender is your bank → Run Immediately → *Open URL* `ledgerly://import?sender=CBE&text=<URL-encoded Message>`. New bank SMS are then imported with almost no manual work.
+  2. **Shortcuts automation.** Automation → Message → Sender is your bank → Run Immediately → *Open URL* `mezgeb://import?sender=CBE&text=<URL-encoded Message>`. New bank SMS are then imported with almost no manual work.
   3. **Paste.** Use the clipboard button on Home, or the Simulator screen.
 
 ### iOS Share Extension (one-time Xcode setup)
 `receive_sharing_intent` needs a Share Extension target, and Xcode has to create it:
 1. Open `ios/Runner.xcworkspace`, then File → New → Target → **Share Extension**, named `Share Extension`.
-2. Add the App Group `group.com.biruk.ledgerly` to both Runner and Share Extension. It must match `AppGroupId` in `Info.plist`.
+2. Add the App Group `group.com.biruk.mezgeb` to both Runner and Share Extension. It must match `AppGroupId` in `Info.plist`.
 3. Replace the extension's `ShareViewController.swift` with the `RSIShareViewController` subclass from the [receive_sharing_intent README](https://pub.dev/packages/receive_sharing_intent). Set `NSExtensionActivationSupportsText` to `true` in the extension's Info.plist.
 4. In the `Podfile`, add `target 'Share Extension' do inherit! :search_paths end`.
 

@@ -9,7 +9,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Ledgerly</string>
+	<string>Mezgeb</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -17,7 +17,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>ledgerly</string>
+	<string>Mezgeb</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -28,10 +28,10 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.biruk.import</string>
+			<string>com.biruk.mezgeb.import</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>ledgerly</string>
+				<string>mezgeb</string>
 			</array>
 		</dict>
 	</array>
@@ -44,7 +44,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Ledgerly uses Face ID to unlock the app and protect your financial data.</string>
+	<string>Mezgeb uses Face ID to unlock the app and protect your financial data.</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>

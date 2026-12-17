@@ -41,14 +41,14 @@ class CategoryService extends GetxService {
           LedgerTransaction t, Iterable<LedgerTransaction> history) =>
       CategorySuggester.suggest(t, history, categories);
 
-  void add({
+  LedgerCategory add({
     required String name,
     String? nameAm,
     required String icon,
     required int color,
     CategoryKind kind = CategoryKind.both,
   }) {
-    categories.add(LedgerCategory(
+    final c = LedgerCategory(
       id: const Uuid().v4(),
       name: name,
       nameAm: nameAm,
@@ -56,8 +56,10 @@ class CategoryService extends GetxService {
       color: color,
       order: categories.length,
       kind: kind,
-    ));
+    );
+    categories.add(c);
     _persist();
+    return c;
   }
 
   void update(LedgerCategory c) {

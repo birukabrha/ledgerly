@@ -21,11 +21,11 @@ Future<void> main() async {
     systemNavigationBarContrastEnforced: false,
   ));
   await InitialBinding.init();
-  runApp(const LedgerlyApp());
+  runApp(const MezgebApp());
 }
 
-class LedgerlyApp extends StatelessWidget {
-  const LedgerlyApp({super.key});
+class MezgebApp extends StatelessWidget {
+  const MezgebApp({super.key});
 
   static const _textScale = 0.92;
 
@@ -39,7 +39,7 @@ class LedgerlyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = Get.find<SettingsService>();
     return GetMaterialApp(
-      title: 'Ledgerly',
+      title: 'Mezgeb',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,

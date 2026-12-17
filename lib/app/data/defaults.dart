@@ -39,9 +39,9 @@ const String kTransferCategoryId = 'transfers';
 
 const List<LedgerCategory> kDefaultCategories = [
   LedgerCategory(id: 'food', name: 'Food & Dining', nameAm: 'ምግብ እና መመገቢያ', icon: 'food', color: 0xFFFF8A65, order: 0, kind: CategoryKind.expense, keywords: ['restaurant', 'cafe', 'coffee', 'pizza', 'burger', 'ምግብ']),
-  LedgerCategory(id: 'transport', name: 'Transport', nameAm: 'ትራንስፖርት', icon: 'transport', color: 0xFF64B5F6, order: 1, kind: CategoryKind.expense, keywords: ['ride', 'taxi', 'feres', 'fuel', 'total energies', 'ትራንስፖርት']),
+  LedgerCategory(id: 'transport', name: 'Transport', nameAm: 'ትራንስፖርት', icon: 'transport', color: 0xFF64B5F6, order: 1, kind: CategoryKind.expense, keywords: ['ride', 'taxi', 'feres', 'fuel', 'transport', 'total energies', 'ትራንስፖርት']),
   LedgerCategory(id: 'groceries', name: 'Groceries', nameAm: 'ሸቀጣሸቀጥ', icon: 'groceries', color: 0xFF81C784, order: 2, kind: CategoryKind.expense, keywords: ['supermarket', 'market', 'grocery', 'shoa']),
-  LedgerCategory(id: 'bills', name: 'Bills & Utilities', nameAm: 'ክፍያዎች እና አገልግሎቶች', icon: 'bills', color: 0xFFFFD54F, order: 3, kind: CategoryKind.expense, keywords: ['electric', 'water', 'airtime', 'package', 'ethio telecom', 'safaricom', 'internet', 'eeu']),
+  LedgerCategory(id: 'bills', name: 'Bills & Utilities', nameAm: 'ክፍያዎች እና አገልግሎቶች', icon: 'bills', color: 0xFFFFD54F, order: 3, kind: CategoryKind.expense, keywords: ['electric', 'water', 'airtime', 'package', 'pay bill', 'ethio telecom', 'safaricom', 'internet', 'eeu']),
   LedgerCategory(id: 'shopping', name: 'Shopping', nameAm: 'ግብይት', icon: 'shopping', color: 0xFFBA68C8, order: 4, kind: CategoryKind.expense, keywords: ['shop', 'store', 'mall']),
   LedgerCategory(id: 'health', name: 'Health', nameAm: 'ጤና', icon: 'health', color: 0xFFE57373, order: 5, kind: CategoryKind.expense, keywords: ['pharmacy', 'hospital', 'clinic', 'ፋርማሲ']),
   LedgerCategory(id: 'salary', name: 'Salary / Income', nameAm: 'ደመወዝ / ገቢ', icon: 'salary', color: 0xFF4DB6AC, order: 6, kind: CategoryKind.income, keywords: ['salary', 'payroll', 'ደመወዝ']),
@@ -55,6 +55,8 @@ const List<WhitelistedSender> kDefaultSenders = [
   WhitelistedSender(id: 'seed_cbe', address: 'CBE', label: 'Commercial Bank of Ethiopia'),
   WhitelistedSender(id: 'seed_telebirr', address: 'telebirr', label: 'telebirr'),
   WhitelistedSender(id: 'seed_127', address: '127', label: 'telebirr (127)'),
+  WhitelistedSender(id: 'seed_boa', address: 'BoA', label: 'Bank of Abyssinia'),
+  WhitelistedSender(id: 'seed_mpesa', address: 'M-PESA', label: 'M-PESA'),
 ];
 
 const List<String> kCurrencies = ['ETB', 'USD', 'EUR', 'KES', 'GBP', 'AED'];

@@ -1,4 +1,4 @@
-package com.biruk.ledgerly
+package com.biruk.mezgeb
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 

@@ -3,8 +3,10 @@ import 'package:get/get.dart';
 
 import '../../app/controllers/transaction_detail_controller.dart';
 import '../../app/data/defaults.dart';
+import '../../app/models/entities.dart';
 import '../../app/services/settings_service.dart';
 import '../../app/theme/app_theme.dart';
+import '../widgets/category_editor_sheet.dart';
 import '../widgets/common.dart';
 import '../widgets/glass.dart';
 import '../widgets/motion.dart';
@@ -100,6 +102,13 @@ class TransactionDetailView extends GetView<TransactionDetailController> {
                     selected: txn.categoryId == c.id,
                     onTap: () => controller.setCategory(c.id),
                   ),
+                // Create a category right here and assign it, instead of a
+                // round-trip through Settings → Categories.
+                _AddCategoryChip(onTap: () async {
+                  final id = await showNewCategorySheet(
+                      kind: txn.isDebit ? CategoryKind.expense : CategoryKind.income);
+                  if (id != null) controller.setCategory(id);
+                }),
               ]),
               const SizedBox(height: 12),
               GlassGroup(children: [
@@ -173,6 +182,38 @@ class TransactionDetailView extends GetView<TransactionDetailController> {
             ),
         ]);
       }),
+    );
+  }
+}
+
+class _AddCategoryChip extends StatelessWidget {
+  final VoidCallback onTap;
+  const _AddCategoryChip({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return Pressable(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(100),
+            color: primary.withValues(alpha: 0.08),
+            border: Border.all(color: primary.withValues(alpha: 0.45)),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.add_rounded, size: 17, color: primary),
+            const SizedBox(width: 6),
+            Text('new_category'.tr,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: primary,
+                      fontWeight: FontWeight.w700,
+                    )),
+          ]),
+        ),
+      ),
     );
   }
 }

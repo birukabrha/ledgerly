@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Generates the Ledgerly logo, app icons and Play Store graphics.
+"""Generates the Mezgeb (መዝገብ) logo, app icons and Play Store graphics.
 
-Concept: the "L" of Ledgerly doubles as a chart's axes; rising bars inside it
-stand for tracking, and the gold coin at the top for saving.
+Concept: a geometric, heavy-stroke መ, the first letter of መዝገብ ("ledger").
+Its two loops under one top bar double as a ledger's two columns, and the
+letter doubles as a money box: a gold coin drops into a slot in the top bar.
 
 Run from the project root:  python3 branding/generate_icons.py
 Needs only Pillow. Writes masters to branding/out/ and replaces the Android
@@ -11,13 +12,20 @@ and iOS launcher icons in place.
 import json
 import os
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "branding", "out")
 RES = os.path.join(ROOT, "android", "app", "src", "main", "res")
 IOS = os.path.join(ROOT, "ios", "Runner", "Assets.xcassets", "AppIcon.appiconset")
 FONTS = os.path.join(ROOT, "assets", "fonts")
+ETHIOPIC = os.path.join(ROOT, "branding", "fonts", "NotoSansEthiopic.ttf")  # OFL
+
+
+def ethiopic_font(px, weight):
+    f = ImageFont.truetype(ETHIOPIC, px)
+    f.set_variation_by_axes([weight, 100])  # axes: weight, width
+    return f
 
 # Brand colours (match lib/app/theme/app_theme.dart).
 INDIGO = (79, 70, 229)
@@ -63,36 +71,86 @@ def background(w, h):
 
 
 def mark(w, h, cx, cy, box, mono=False, shadow=True):
-    """The logo mark centred at (cx, cy), fitting a box x box square."""
-    layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    x0, y0 = cx - box / 2, cy - box / 2
+    """The መ mark centred at (cx, cy); `box` is its width (it is wider than tall).
 
-    def R(u0, v0, u1, v1, r, fill):
-        d.rounded_rectangle(
-            [x0 + u0 * box, y0 + v0 * box, x0 + u1 * box, y0 + v1 * box],
-            radius=r * box, fill=fill)
+    Proportions follow Noto Sans Ethiopic's መ: a round bowl on the left that
+    reaches the baseline, a D-shaped loop on the right that stops short of
+    it, both hung from one top bar with an open gap between them.
 
-    R(0.00, 0.00, 0.17, 1.00, 0.085, WHITE)   # L stem (y axis)
-    R(0.00, 0.83, 1.00, 1.00, 0.085, WHITE)   # L foot (x axis)
-    R(0.29, 0.55, 0.46, 0.75, 0.05, WHITE)    # bar 1
-    R(0.56, 0.33, 0.73, 0.75, 0.05, WHITE)    # bar 2
+    Saving: the letter doubles as a money box (ሙዳይ). A slot is cut into the
+    top bar right above the gap, and a gold coin is half-way in.
+    """
+    A = 1.135          # width / height
+    t = 0.14           # stroke
+    L = 0.516          # right edge of the left bowl
+    R0 = 0.671         # left edge of the D
+    RB = 0.888         # bottom of the D
+    r = 0.30           # outer corner radius
+    soft = 0.035       # radius for the D's squared-back corners
+    cr_u = 0.175       # coin radius
+    coin_cy_u = -0.03  # coin centre, just above the bar
+    gh = box / A       # glyph height
+    # Centre glyph + coin together: the span runs from the coin's top to the baseline.
+    top_u = coin_cy_u - cr_u
+    x0 = cx - box / 2
+    y0 = cy - gh * (1 + top_u) / 2
 
-    # Coin: the savings goal at the top of the climb.
-    ccx, ccy, cr = x0 + 0.865 * box, y0 + 0.17 * box, 0.135 * box
-    bbox = [ccx - cr, ccy - cr, ccx + cr, ccy + cr]
+    def P(u0, v0, u1, v1):
+        return [x0 + u0 * gh, y0 + v0 * gh, x0 + u1 * gh, y0 + v1 * gh]
+
+    sil = Image.new("L", (w, h), 0)
+    sd = ImageDraw.Draw(sil)
+    # Left bowl + top bar. Outer and inner are both pills, so the stroke is
+    # even all the way round and the counter has one consistent curve.
+    rl = L / 2
+    sd.rounded_rectangle(P(0, 0, L, 1), radius=rl * gh, fill=255)
+    sd.rectangle(P(rl, 0, A - r, t), fill=255)  # starts at the bowl's crown: no nub
+    sd.rounded_rectangle(P(t, t, L - t, 1 - t), radius=(rl - t) * gh, fill=0)
+    # D: round on the right, softened square back on the left. Its radius
+    # must fit half its width, or the back would swallow the round side.
+    rd = (A - R0) / 2
+    sd.rounded_rectangle(P(R0, 0, A, RB), radius=rd * gh, fill=255,
+                         corners=(False, True, True, False))
+    sd.rounded_rectangle(P(R0, 0, R0 + rd + 0.01, RB), radius=soft * gh, fill=255,
+                         corners=(False, False, False, True))
+    sd.rounded_rectangle(P(R0 + t, t, A - t, RB - t), radius=(rd - t) * gh, fill=0,
+                         corners=(False, True, True, False))
+    sd.rounded_rectangle(P(R0 + t, t, R0 + rd + 0.01, RB - t), radius=soft * gh, fill=0,
+                         corners=(True, False, False, True))
+
+    # Coin slot in the top bar, centred over the gap.
+    gx = (L + R0) / 2
+    slot_half = cr_u + 0.05
+    slot_h = 0.05
+    slot_y = t * 0.5
+    sd.rounded_rectangle(P(gx - slot_half, slot_y - slot_h / 2, gx + slot_half, slot_y + slot_h / 2),
+                         radius=slot_h / 2 * gh, fill=0)
+
+    layer = Image.new("RGBA", (w, h), WHITE + (0,))
+    layer.putalpha(sil)
+
+    # The coin, clipped at the slot so its lower half is already inside.
+    ccx, ccy, cr = x0 + gx * gh, y0 + coin_cy_u * gh, cr_u * gh
+    clip_y = y0 + (slot_y - slot_h / 2) * gh
+    size = int(cr * 2)
     if mono:
-        d.ellipse(bbox, fill=WHITE)
+        face = Image.new("RGBA", (size, size), WHITE + (255,))
     else:
-        size = int(cr * 2)
-        grad = _corner_gradient(size, size, GOLD_LIGHT, GOLD_LIGHT, GOLD, GOLD_DARK).convert("RGBA")
-        m = Image.new("L", (size, size), 0)
-        ImageDraw.Draw(m).ellipse([0, 0, size - 1, size - 1], fill=255)
-        grad.putalpha(m)
-        layer.alpha_composite(grad, (int(ccx - cr), int(ccy - cr)))
-        ir = cr * 0.62
-        d.ellipse([ccx - ir, ccy - ir, ccx + ir, ccy + ir],
-                  outline=GOLD_DARK + (150,), width=max(1, int(cr * 0.11)))
+        face = _corner_gradient(size, size, GOLD_LIGHT, GOLD_LIGHT, GOLD, GOLD_DARK).convert("RGBA")
+    m = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(m).ellipse([0, 0, size - 1, size - 1], fill=255)
+    face.putalpha(m)
+    coin = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    coin.alpha_composite(face, (int(ccx - cr), int(ccy - cr)))
+    ir = cr * 0.64
+    ring = GOLD_DARK + (140,) if not mono else (0, 0, 0, 0)
+    if not mono:
+        ImageDraw.Draw(coin).ellipse([ccx - ir, ccy - ir, ccx + ir, ccy + ir],
+                                     outline=ring, width=max(1, int(cr * 0.1)))
+    clip = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(clip).rectangle([0, 0, w, clip_y], fill=255)
+    coin.putalpha(ImageChops.multiply(coin.getchannel("A"), clip))
+    layer.alpha_composite(coin)
 
     if not shadow:
         return layer
@@ -160,16 +218,24 @@ def feature_graphic():
     max_w = W - x - 120
     title_px = 230
     title_f = ImageFont.truetype(os.path.join(FONTS, "Manrope-ExtraBold.ttf"), title_px)
-    while d.textlength("Ledgerly", font=title_f) > max_w:
+    while d.textlength("Mezgeb", font=title_f) > max_w:
         title_px -= 6
         title_f = ImageFont.truetype(os.path.join(FONTS, "Manrope-ExtraBold.ttf"), title_px)
+    am_f = ethiopic_font(96, 700)
     tag_f = ImageFont.truetype(os.path.join(FONTS, "Manrope-SemiBold.ttf"), 64)
     chip_f = ImageFont.truetype(os.path.join(FONTS, "Manrope-Bold.ttf"), 44)
 
-    title_y = 250
-    d.text((x - 8, title_y), "Ledgerly", font=title_f, fill=WHITE)
-    tb = d.textbbox((x, title_y), "Ledgerly", font=title_f)
-    tag_y = tb[3] + 40
+    title_y = 170
+    d.text((x - 8, title_y), "Mezgeb", font=title_f, fill=WHITE)
+    tb = d.textbbox((x, title_y), "Mezgeb", font=title_f)
+    # Amharic name beside the Latin one, sharing its baseline.
+    am_x = tb[2] + 36
+    if am_x + d.textlength("መዝገብ", font=am_f) <= W - 80:
+        d.text((am_x, tb[3]), "መዝገብ", font=am_f, fill=(255, 255, 255, 200), anchor="ls")
+        tag_y = tb[3] + 50
+    else:
+        d.text((x, tb[3] + 30), "መዝገብ", font=am_f, fill=(255, 255, 255, 200))
+        tag_y = tb[3] + 170
     d.text((x, tag_y), "Every transaction, tracked.", font=tag_f, fill=(255, 255, 255, 225))
 
     cy = tag_y + 120
@@ -191,10 +257,10 @@ def main():
     master = full_icon()
 
     # Masters / store assets.
-    save(master, os.path.join(OUT, "ledgerly-icon-1024.png"), 1024)
+    save(master, os.path.join(OUT, "mezgeb-icon-1024.png"), 1024)
     save(master, os.path.join(OUT, "play-store-icon-512.png"), 512, rgb=False)
     save(feature_graphic(), os.path.join(OUT, "play-feature-graphic-1024x500.png"), (1024, 500), rgb=True)
-    save(mark(SS, SS, SS / 2, SS / 2, SS * 0.9, shadow=False), os.path.join(OUT, "ledgerly-mark-transparent.png"), 1024)
+    save(mark(SS, SS, SS / 2, SS / 2, SS * 0.9, shadow=False), os.path.join(OUT, "mezgeb-mark-transparent.png"), 1024)
 
     # Android legacy icons (pre-API 26): rounded tile with margin.
     legacy = Image.new("RGBA", (SS, SS), (0, 0, 0, 0))
@@ -205,8 +271,8 @@ def main():
         save(legacy, os.path.join(RES, f"mipmap-{name}", "ic_launcher.png"), int(48 * f))
 
     # Android adaptive icon layers (108dp, content inside the 66dp safe zone).
-    fg = mark(SS, SS, SS / 2, SS / 2, SS * 0.40)
-    mono = mark(SS, SS, SS / 2, SS / 2, SS * 0.40, mono=True, shadow=False)
+    fg = mark(SS, SS, SS / 2, SS / 2, SS * 0.38)
+    mono = mark(SS, SS, SS / 2, SS / 2, SS * 0.38, mono=True, shadow=False)
     bg = background(SS, SS)
     for name, f in dens.items():
         px = int(108 * f)

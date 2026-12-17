@@ -40,9 +40,10 @@ class ManualEntrySheet extends GetView<ManualEntryController> {
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: controller.accountId.value,
+                isExpanded: true,
                 decoration: InputDecoration(labelText: 'account'.tr),
                 items: controller.ledger.accounts.values
-                    .map((a) => DropdownMenuItem(value: a.id, child: Text(a.name)))
+                    .map((a) => DropdownMenuItem(value: a.id, child: Text(a.name, overflow: TextOverflow.ellipsis)))
                     .toList(),
                 onChanged: (v) => controller.accountId.value = v ?? ManualEntryController.cashAccountId,
               ),
@@ -55,6 +56,7 @@ class ManualEntrySheet extends GetView<ManualEntryController> {
               DropdownButtonFormField<String>(
                 key: ValueKey(controller.type.value),
                 initialValue: controller.categoryId.value,
+                isExpanded: true,
                 decoration: InputDecoration(labelText: 'category'.tr),
                 items: controller.categories
                     .forType(controller.type.value)
@@ -63,7 +65,7 @@ class ManualEntrySheet extends GetView<ManualEntryController> {
                         child: Row(children: [
                           Icon(categoryIcon(c.icon), size: 18, color: Color(c.color)),
                           const SizedBox(width: 8),
-                          Text(c.label(lang)),
+                          Flexible(child: Text(c.label(lang), overflow: TextOverflow.ellipsis)),
                         ])))
                     .toList(),
                 onChanged: (v) => controller.categoryId.value = v,

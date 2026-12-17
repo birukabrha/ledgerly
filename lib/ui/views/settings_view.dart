@@ -206,7 +206,7 @@ class SettingsView extends GetView<SettingsController> {
                 child: const Icon(Icons.account_balance_wallet_rounded, color: Colors.white, size: 22),
               ),
               const SizedBox(height: 8),
-              Text('Ledgerly v${AppConfig.appVersion}',
+              Text('${'app_name'.tr} v${AppConfig.appVersion}',
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800)),
               Text('offline_first'.tr, style: Theme.of(context).textTheme.bodySmall),
             ]),

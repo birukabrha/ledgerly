@@ -89,9 +89,9 @@ class BackupService extends GetxService {
   }
 
   Future<void> exportCsv() => _shareFile(
-      'ledgerly_transactions_${_stamp()}.csv', '﻿${buildCsv()}', 'text/csv');
+      'mezgeb_transactions_${_stamp()}.csv', '﻿${buildCsv()}', 'text/csv');
 
-  Future<void> exportJson() => _shareFile('ledgerly_backup_${_stamp()}.json',
+  Future<void> exportJson() => _shareFile('mezgeb_backup_${_stamp()}.json',
       const JsonEncoder.withIndent(' ').convert(buildBackup()), 'application/json');
 
   /// Returns null on success or an error message key.

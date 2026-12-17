@@ -29,6 +29,7 @@ class ShellView extends GetView<ShellController> {
             ],
           ),
           bottomNavigationBar: _GlassNavBar(current: current, onTap: controller.go),
+          floatingActionButton: current == 0 ? const HomeAddFab() : null,
         );
       });
 }

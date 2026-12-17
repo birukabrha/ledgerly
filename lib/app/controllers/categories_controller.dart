@@ -22,26 +22,29 @@ class CategoriesController extends GetxController {
     super.onClose();
   }
 
-  void startEdit([LedgerCategory? c]) {
+  /// [kind] presets the type of a new category (e.g. from a debit
+  /// transaction: expense); ignored when editing an existing one.
+  void startEdit([LedgerCategory? c, CategoryKind? kind]) {
     editing = c;
     nameCtrl.text = c?.name ?? '';
     nameAmCtrl.text = c?.nameAm ?? '';
     icon.value = c?.icon ?? 'other';
     color.value = c?.color ?? kCategoryColors[service.categories.length % kCategoryColors.length];
-    kind.value = c?.kind ?? CategoryKind.expense;
+    this.kind.value = c?.kind ?? kind ?? CategoryKind.expense;
   }
 
-  bool save() {
+  /// Saves the form. Returns the category's id, or null if the name is empty.
+  String? save() {
     final name = nameCtrl.text.trim();
-    if (name.isEmpty) return false;
+    if (name.isEmpty) return null;
     final c = editing;
     if (c == null) {
-      service.add(
+      return service.add(
           name: name,
           nameAm: nameAmCtrl.text.trim().isEmpty ? null : nameAmCtrl.text.trim(),
           icon: icon.value,
           color: color.value,
-          kind: kind.value);
+          kind: kind.value).id;
     } else {
       service.update(c.copyWith(
           name: name,
@@ -49,8 +52,8 @@ class CategoriesController extends GetxController {
           icon: icon.value,
           color: color.value,
           kind: c.system ? c.kind : kind.value));
+      return c.id;
     }
-    return true;
   }
 
   Future<void> delete(LedgerCategory c) async {

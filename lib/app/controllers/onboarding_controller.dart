@@ -15,7 +15,6 @@ class OnboardingController extends GetxController {
 
   void setLanguage(String code) => settings.setLanguage(code);
 
-  void setHistoryRange(HistoryRange r) => settings.historyRange.value = r;
 
   Future<void> grantSms() async {
     await sms.requestPermission();

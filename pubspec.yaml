@@ -1,5 +1,5 @@
 name: ledgerly
-description: "Ledgerly - offline-first SMS expense & balance tracker (Android + iOS)."
+description: "Mezgeb (መዝገብ) - offline-first SMS expense & balance tracker (Android + iOS)."
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
 version: 1.0.0+1
