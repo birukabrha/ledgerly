@@ -42,9 +42,13 @@ class ManualEntrySheet extends GetView<ManualEntryController> {
                 initialValue: controller.accountId.value,
                 isExpanded: true,
                 decoration: InputDecoration(labelText: 'account'.tr),
-                items: controller.ledger.accounts.values
-                    .map((a) => DropdownMenuItem(value: a.id, child: Text(a.name, overflow: TextOverflow.ellipsis)))
-                    .toList(),
+                items: [
+                  if (!controller.ledger.accounts.containsKey(ManualEntryController.cashAccountId))
+                    const DropdownMenuItem(
+                        value: ManualEntryController.cashAccountId, child: Text('Cash')),
+                  ...controller.ledger.accounts.values.map((a) => DropdownMenuItem(
+                      value: a.id, child: Text(a.name, overflow: TextOverflow.ellipsis))),
+                ],
                 onChanged: (v) => controller.accountId.value = v ?? ManualEntryController.cashAccountId,
               ),
               const SizedBox(height: 12),

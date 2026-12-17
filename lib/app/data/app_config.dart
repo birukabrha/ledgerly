@@ -10,6 +10,9 @@ class AppConfig {
 
   static const String appVersion = '1.0.0';
 
+  /// The only currency tracked for now (Ethiopian birr).
+  static const String currency = 'ETB';
+
   /// Highest OTA template schema this build understands.
   static const int supportedTemplateSchema = 1;
 

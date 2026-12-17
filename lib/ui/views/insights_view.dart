@@ -9,6 +9,7 @@ import '../../app/services/settings_service.dart';
 import '../../app/theme/app_theme.dart';
 import '../widgets/ad_banner.dart';
 import '../widgets/common.dart';
+import '../widgets/provider_badge.dart';
 import '../widgets/glass.dart';
 import '../widgets/motion.dart';
 
@@ -189,10 +190,23 @@ class InsightsView extends GetView<InsightsController> {
                   for (final a in controller.accounts)
                     GlassTile(
                       icon: _kindIcon(a.kind),
+                      leading: ProviderBadge(a, size: 36),
                       title: a.name,
-                      subtitle: a.balanceAt == null ? null : '${'as_of'.tr} ${Fmt.dateTime(a.balanceAt!)}',
-                      trailing: AnimatedMoney(a.balance,
-                          currency: a.currency, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w800)),
+                      subtitle: a.includeInTotal
+                          ? (a.balanceAt == null ? null : '${'as_of'.tr} ${Fmt.dateTime(a.balanceAt!)}')
+                          : 'excluded_from_total'.tr,
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        AnimatedMoney(a.balance,
+                            currency: a.currency, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w800)),
+                        const SizedBox(width: 4),
+                        Tooltip(
+                          message: 'include_in_total'.tr,
+                          child: Switch.adaptive(
+                            value: a.includeInTotal,
+                            onChanged: (v) => controller.ledger.setIncludeInTotal(a.id, v),
+                          ),
+                        ),
+                      ]),
                     ),
                   if (controller.accounts.isEmpty)
                     GlassTile(icon: Icons.account_balance_rounded, title: 'no_accounts'.tr),

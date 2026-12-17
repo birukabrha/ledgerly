@@ -30,11 +30,33 @@ class ParsedSms {
     this.transferHint = false,
   });
 
-  String get accountId => '${template.provider}:${accountMask ?? 'main'}';
+  /// Provider + the account number's trailing digits ("1*****6789" and
+  /// "1000****6789" are the same CBE account: cbe:6789). Messages that carry
+  /// no account number map to provider:main.
+  String get accountId => accountIdFor(template.provider, accountMask);
+
+  static String accountIdFor(String provider, String? mask) =>
+      '$provider:${accountTail(mask) ?? 'main'}';
+
+  /// Last run of digits in a masked account number (at most 4), or null.
+  static String? accountTail(String? mask) {
+    if (mask == null) return null;
+    final m = RegExp(r'(\d{2,})\D*$').firstMatch(mask);
+    if (m == null) return null;
+    final d = m.group(1)!;
+    return d.length > 4 ? d.substring(d.length - 4) : d;
+  }
 }
 
 /// Pure, platform-independent SMS parsing engine (identical on Android & iOS).
 class TemplateEngine {
+  static const _birr = {'ETB', 'BIRR', 'BR', 'ብር'};
+
+  /// An amount in a foreign currency ("USD 40.00"): such SMS are skipped
+  /// even by templates that don't capture the currency.
+  static final _foreignAmount = RegExp(
+      r'\b(?:USD|EUR|GBP|KES|AED|SAR|CNY|CAD)\s*[\d,]+(?:\.\d+)?',
+      caseSensitive: false);
   final Map<String, RegExp?> _cache = {};
 
   /// Normalizes a sender address for comparisons: "CBE-Bank" == "cbebank";
@@ -145,14 +167,15 @@ class TemplateEngine {
     final type = _resolveType(t, body);
     if (type == null) return null;
     final lower = body.toLowerCase();
+    // Mezgeb tracks Ethiopian birr only: an SMS in another currency is left
+    // unparsed rather than recorded with a wrong amount.
     final cur = extract(t, 'currency', body)?.toUpperCase();
+    if (cur != null && !_birr.contains(cur)) return null;
     return ParsedSms(
       template: t,
       type: type,
       amount: amount,
-      currency: (cur == null || cur == 'BIRR' || cur == 'BR' || cur == 'ብር')
-          ? t.currency
-          : cur,
+      currency: AppConfig.currency,
       balance: parseAmount(extract(t, 'balance', body)),
       reference: extract(t, 'reference', body),
       counterparty: _cleanCounterparty(extract(t, 'counterparty', body)),
@@ -166,6 +189,7 @@ class TemplateEngine {
   /// When [sender] is null (paste / share with unknown sender) all templates
   /// are tried, which is what powers the iOS parity flow.
   ParsedSms? parse(String? sender, String body, List<SmsTemplate> templates) {
+    if (_foreignAmount.hasMatch(body)) return null;
     final candidates = templates
         .where((t) => templateAppliesToSender(t, sender))
         .toList()

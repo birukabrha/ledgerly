@@ -49,7 +49,6 @@ class SettingsService extends GetxService {
   final StorageService _storage = Get.find();
 
   final language = 'en'.obs;
-  final displayCurrency = 'ETB'.obs;
   final themeMode = ThemeMode.system.obs;
   final onboarded = false.obs;
   final autoRefreshTemplates = true.obs;
@@ -66,7 +65,6 @@ class SettingsService extends GetxService {
   SettingsService init() {
     final m = _storage.readMap(StorageKeys.settings);
     language.value = (m['language'] as String?) ?? _deviceLanguage();
-    displayCurrency.value = (m['currency'] as String?) ?? 'ETB';
     themeMode.value =
         ThemeMode.values.byName((m['theme'] as String?) ?? 'system');
     onboarded.value = (m['onboarded'] as bool?) ?? false;
@@ -78,7 +76,6 @@ class SettingsService extends GetxService {
 
     everAll([
       language,
-      displayCurrency,
       themeMode,
       onboarded,
       autoRefreshTemplates,
@@ -107,7 +104,6 @@ class SettingsService extends GetxService {
 
   void _persist() => _storage.write(StorageKeys.settings, {
         'language': language.value,
-        'currency': displayCurrency.value,
         'theme': themeMode.value.name,
         'onboarded': onboarded.value,
         'autoRefreshTemplates': autoRefreshTemplates.value,

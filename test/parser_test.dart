@@ -43,7 +43,7 @@ void main() {
       expect(r.accountMask, '1*****6789');
       expect(r.counterparty, 'Selam Tesfaye');
       expect(r.reference, 'FT26346ABCD');
-      expect(r.accountId, 'cbe:1*****6789');
+      expect(r.accountId, 'cbe:6789');
     });
 
     test('CBE English credit', () {
@@ -59,7 +59,7 @@ void main() {
       expect(d.type, TxnType.debit);
       expect(d.amount, 1250.0);
       expect(d.balance, 23480.75);
-      expect(d.accountId, 'cbe:1*****6789');
+      expect(d.accountId, 'cbe:6789');
       final c = parse('CBE', templates.firstWhere((t) => t.id == 'cbe_am_credit').sample!);
       expect(c.type, TxnType.credit);
       expect(c.amount, 15000.0);
@@ -149,9 +149,14 @@ void main() {
     });
 
     test('auto type templates resolve by keyword', () {
-      final d = parse('BoA', 'Dear Customer, USD 40.00 has been deposited to your account 12****89 on 11-Dec-2026. Balance USD 140.00. Ref BOA0001112');
+      // Birr only: an SMS in another currency is not recorded.
+      expect(
+          engine.parse('BoA', 'Dear Customer, USD 40.00 has been deposited to your account 12****89 on 11-Dec-2026. Balance USD 140.00. Ref BOA0001112',
+              templates),
+          isNull);
+      final d = parse('BoA', 'Dear Customer, ETB 40.00 has been deposited to your account 12****89 on 11-Dec-2026. Balance ETB 140.00. Ref BOA0001112');
       expect(d.type, TxnType.credit);
-      expect(d.currency, 'USD');
+      expect(d.currency, 'ETB');
       final a = parse('AwashBank', 'Dear Customer, your account 0132****001 has been credited with ETB 1,000.00 on 2026-12-10. Available balance: ETB 10,550.00. Ref: AWB654321');
       expect(a.type, TxnType.credit);
       expect(a.balance, 10550.0);
@@ -167,7 +172,7 @@ void main() {
       expect(c.accountMask, '1*****23');
       expect(c.counterparty, 'Hana Girma Tadesse');
       expect(c.reference, 'FT26350ABCDE12345');
-      expect(c.accountId, 'boa:1*****23');
+      expect(c.accountId, 'boa:23');
 
       final d = parse('BoA', templates.firstWhere((t) => t.id == 'boa_en_debit').sample!);
       expect(d.template.id, 'boa_en_debit');
@@ -175,7 +180,7 @@ void main() {
       expect(d.amount, 1005.41);
       expect(d.balance, 53.36);
       expect(d.reference, 'FT26348FGHIJ67890');
-      expect(d.accountId, 'boa:1*****23');
+      expect(d.accountId, 'boa:23');
     });
 
     test('M-PESA received / sent / merchant payment', () {

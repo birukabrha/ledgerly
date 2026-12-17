@@ -58,5 +58,3 @@ const List<WhitelistedSender> kDefaultSenders = [
   WhitelistedSender(id: 'seed_boa', address: 'BoA', label: 'Bank of Abyssinia'),
   WhitelistedSender(id: 'seed_mpesa', address: 'M-PESA', label: 'M-PESA'),
 ];
-
-const List<String> kCurrencies = ['ETB', 'USD', 'EUR', 'KES', 'GBP', 'AED'];

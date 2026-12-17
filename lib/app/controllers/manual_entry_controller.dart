@@ -35,12 +35,6 @@ class ManualEntryController extends GetxController {
   /// Opens the sheet; returns true when a transaction was saved.
   static Future<bool> open({double? amount, String? note, DateTime? at}) async {
     final c = Get.put(ManualEntryController());
-    c.ledger.ensureAccount(
-        id: cashAccountId,
-        provider: 'cash',
-        providerName: 'Cash',
-        kind: 'cash',
-        currency: 'ETB');
     if (amount != null) c.amountCtrl.text = amount.toStringAsFixed(2);
     if (note != null) c.noteCtrl.text = note;
     if (at != null) c.date.value = at;
@@ -64,6 +58,10 @@ class ManualEntryController extends GetxController {
     if (amount == null || amount <= 0) {
       Get.snackbar('invalid_amount'.tr, '', snackPosition: SnackPosition.BOTTOM);
       return;
+    }
+    // Cash exists only once the user records something in it.
+    if (accountId.value == cashAccountId) {
+      ledger.ensureAccount(provider: 'cash', providerName: 'Cash', kind: 'cash');
     }
     ingestion.addManual(
       type: type.value,

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:get/get.dart';
 import 'package:uuid/uuid.dart';
 
+import '../data/app_config.dart';
 import '../data/defaults.dart';
 import '../models/entities.dart';
 import '../models/transaction.dart';
@@ -98,12 +99,10 @@ class IngestionService extends GetxService {
     }
 
     final account = _ledger.ensureAccount(
-      id: parsed.accountId,
       provider: provider,
       providerName: parsed.template.providerName,
       kind: parsed.template.accountKind,
       mask: parsed.accountMask,
-      currency: parsed.currency,
     );
     if (parsed.balance != null) {
       _ledger.applyBalance(account.id, parsed.balance!, m.receivedAt);
@@ -151,14 +150,15 @@ class IngestionService extends GetxService {
     final parsed = _templates.engine
         .parse(hasSender ? m.sender : null, body, _templates.activeTemplates);
     if (parsed == null || parsed.balance == null) return false;
-    if (_ledger.accounts[parsed.accountId] != null) return false;
+    final provider = parsed.template.provider;
+    if (_ledger.accounts[_ledger.resolveAccountId(provider, parsed.accountMask)] != null) {
+      return false;
+    }
     final account = _ledger.ensureAccount(
-      id: parsed.accountId,
-      provider: parsed.template.provider,
+      provider: provider,
       providerName: parsed.template.providerName,
       kind: parsed.template.accountKind,
       mask: parsed.accountMask,
-      currency: parsed.currency,
     );
     _ledger.applyBalance(account.id, parsed.balance!, m.receivedAt);
     return true;
@@ -236,7 +236,7 @@ class IngestionService extends GetxService {
       id: const Uuid().v4(),
       type: type,
       amount: amount,
-      currency: acct?.currency ?? 'ETB',
+      currency: AppConfig.currency,
       accountId: accountId,
       provider: acct?.provider ?? 'manual',
       sender: acct?.name ?? 'manual',

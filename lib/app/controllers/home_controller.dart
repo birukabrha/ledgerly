@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 
+import '../data/app_config.dart';
 import '../models/entities.dart';
 import '../models/transaction.dart';
 import '../services/core/period.dart';
@@ -17,7 +18,7 @@ class HomeController extends GetxController {
   final period = Period.month.obs;
 
   double get totalBalance => ledger.totalBalance;
-  String get currency => settings.displayCurrency.value;
+  String get currency => AppConfig.currency;
 
   List<Account> get accounts {
     final list = ledger.accounts.values.toList()

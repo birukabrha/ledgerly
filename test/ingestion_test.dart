@@ -88,7 +88,7 @@ void main() {
 
     final a = ingestion.ingest(msg('CBE', cbeDebit, t0));
     expect(a.status, IngestStatus.added);
-    expect(ledger.accounts['cbe:1*****6789']!.balance, 21480.75);
+    expect(ledger.accounts['cbe:6789']!.balance, 21480.75);
 
     final b = ingestion.ingest(msg('127', telebirrCredit, t0.add(const Duration(minutes: 1))));
     expect(b.status, IngestStatus.added);
@@ -127,6 +127,46 @@ void main() {
     ingestion.ingest(msg('telebirr', telebirrPaidCafe, DateTime(2026, 12, 13, 8, 10)));
     ingestion.ingest(msg('telebirr', telebirrCredit, DateTime(2026, 12, 12, 19, 1)), bulk: true);
     expect(ledger.accounts['telebirr:main']!.balance, 3375.40);
+  });
+
+  test('one real account per provider + number, and the include-in-total switch', () {
+    final t0 = DateTime(2026, 12, 10);
+    // A BoA message without an account number creates boa:main…
+    final main = ledger.ensureAccount(provider: 'boa', providerName: 'BoA', kind: 'bank');
+    expect(main.id, 'boa:main');
+    ledger.applyBalance(main.id, 500, t0);
+    final txn = ingestion.addManual(type: TxnType.debit, amount: 20, accountId: main.id, at: t0);
+
+    // …which the first numbered BoA account absorbs (transactions and balance).
+    final numbered = ledger.ensureAccount(
+        provider: 'boa', providerName: 'BoA', kind: 'bank', mask: '1*****23');
+    expect(numbered.id, 'boa:23');
+    expect(ledger.accounts.keys.where((k) => k.startsWith('boa:')), ['boa:23']);
+    expect(ledger.accounts['boa:23']!.balance, 500);
+    expect(ledger.byId(txn.id)!.accountId, 'boa:23');
+
+    // Differently masked numbers and later unnumbered SMS land on the same account.
+    expect(ledger.resolveAccountId('boa', '1000****23'), 'boa:23');
+    expect(ledger.resolveAccountId('boa', null), 'boa:23');
+
+    ledger.ensureAccount(provider: 'cbe', providerName: 'CBE', kind: 'bank', mask: '1*****6789');
+    ledger.applyBalance('cbe:6789', 1000, t0);
+    expect(ledger.totalBalance, 1500);
+    ledger.setIncludeInTotal('cbe:6789', false);
+    expect(ledger.totalBalance, 500);
+  });
+
+  test('accounts saved before the merge rule are merged on load', () {
+    Get.find<StorageService>().writeList(StorageKeys.accounts, [
+      Account(id: 'cbe:1*****6789', provider: 'cbe', name: 'CBE ••6789', kind: 'bank',
+              mask: '1*****6789', balance: 100, balanceAt: DateTime(2026, 12, 1)).toJson(),
+      Account(id: 'cbe:1000****6789', provider: 'cbe', name: 'CBE ••6789', kind: 'bank',
+              mask: '1000****6789', balance: 250, balanceAt: DateTime(2026, 12, 5)).toJson(),
+      Account(id: 'cbe:main', provider: 'cbe', name: 'CBE', kind: 'bank').toJson(),
+    ]);
+    final reloaded = LedgerService().init();
+    expect(reloaded.accounts.keys, ['cbe:6789']);
+    expect(reloaded.accounts['cbe:6789']!.balance, 250); // the newer balance wins
   });
 
   test('unmatched whitelisted SMS goes to Needs Review and resolves after a template is added', () async {

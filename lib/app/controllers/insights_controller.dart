@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 
+import '../data/app_config.dart';
 import '../models/entities.dart';
 import '../models/transaction.dart';
 import '../services/budget_service.dart';
@@ -24,7 +25,7 @@ class InsightsController extends GetxController {
   final period = Period.month.obs;
   final type = TxnType.debit.obs;
 
-  String get currency => settings.displayCurrency.value;
+  String get currency => AppConfig.currency;
 
   PeriodTotals get totals => ledger.totals(period.value.range());
 

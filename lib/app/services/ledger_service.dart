@@ -1,9 +1,11 @@
 import 'package:get/get.dart';
 
+import '../data/app_config.dart';
 import '../data/defaults.dart';
 import '../models/entities.dart';
 import '../models/transaction.dart';
 import 'core/period.dart';
+import 'core/template_engine.dart';
 import 'core/transfer_detector.dart';
 import 'storage_service.dart';
 
@@ -35,6 +37,7 @@ class LedgerService extends GetxService {
       for (final a in _storage.readList(StorageKeys.accounts).map(Account.fromJson))
         a.id: a
     });
+    _mergeDuplicateAccounts();
     _reindex();
     return this;
   }
@@ -63,30 +66,102 @@ class LedgerService extends GetxService {
   LedgerTransaction? byId(String id) =>
       transactions.firstWhereOrNull((t) => t.id == id);
 
+  /// The account an SMS belongs to. A message without an account number
+  /// (provider:main) goes to the provider's account when there is only one,
+  /// so it is not counted twice in the total.
+  String resolveAccountId(String provider, String? mask) {
+    final id = ParsedSms.accountIdFor(provider, mask);
+    if (!_isMain(id)) return id;
+    final numbered = accounts.values
+        .where((a) => a.provider == provider && !_isMain(a.id))
+        .toList();
+    return numbered.length == 1 ? numbered.single.id : id;
+  }
+
   Account ensureAccount({
-    required String id,
     required String provider,
     required String providerName,
     required String kind,
     String? mask,
-    required String currency,
   }) {
+    final id = resolveAccountId(provider, mask);
     final existing = accounts[id];
     if (existing != null) return existing;
-    final digits = mask?.replaceAll(RegExp(r'[^0-9]'), '') ?? '';
-    final tail = digits.isEmpty
-        ? ''
-        : ' ••${digits.length > 4 ? digits.substring(digits.length - 4) : digits}';
-    final a = Account(
+    final tail = ParsedSms.accountTail(mask);
+    accounts[id] = Account(
         id: id,
         provider: provider,
-        name: '$providerName$tail',
+        name: tail == null ? providerName : '$providerName ••$tail',
         kind: kind,
         mask: mask,
-        currency: currency);
-    accounts[id] = a;
+        currency: AppConfig.currency);
+    // A new numbered account absorbs the provider's unnumbered one.
+    if (!_mergeDuplicateAccounts()) _persistAccounts();
+    return accounts[id]!;
+  }
+
+  void setIncludeInTotal(String accountId, bool value) {
+    final a = accounts[accountId];
+    if (a == null) return;
+    updateAccount(a.copyWith(includeInTotal: value));
+  }
+
+  static bool _isMain(String id) => id.endsWith(':main');
+
+  /// Merges accounts that are the same real account: ids that differ only in
+  /// how the number was masked (cbe:1*****6789 / cbe:1000****6789), and a
+  /// provider:main next to the provider's only numbered account. Moves their
+  /// transactions over and keeps the most recent balance. Returns true if
+  /// anything changed.
+  bool _mergeDuplicateAccounts() {
+    final merged = <String, Account>{};
+    final remap = <String, String>{};
+    for (final a in accounts.values) {
+      final id = ParsedSms.accountIdFor(a.provider, a.mask);
+      final prev = merged[id];
+      merged[id] = prev == null ? _combine(a, a, id) : _combine(prev, a, id);
+      if (a.id != id) remap[a.id] = id;
+    }
+    for (final main in merged.values.where((a) => _isMain(a.id)).toList()) {
+      final numbered = merged.values
+          .where((a) => a.provider == main.provider && !_isMain(a.id))
+          .toList();
+      if (numbered.length != 1) continue;
+      final target = numbered.single;
+      merged[target.id] = _combine(target, main, target.id);
+      merged.remove(main.id);
+      remap.updateAll((_, v) => v == main.id ? target.id : v);
+      remap[main.id] = target.id;
+    }
+    if (remap.isEmpty) return false;
+    accounts.assignAll(merged);
+    for (var i = 0; i < transactions.length; i++) {
+      final to = remap[transactions[i].accountId];
+      if (to != null) transactions[i] = transactions[i].copyWith(accountId: to);
+    }
     _persistAccounts();
-    return a;
+    _persistTxns();
+    return true;
+  }
+
+  /// [a] and [b] as one account under [id]: [a]'s name and number, the newer
+  /// balance, and left out of the total if either was.
+  static Account _combine(Account a, Account b, String id) {
+    final bNewer = b.balanceAt != null &&
+        (a.balanceAt == null || b.balanceAt!.isAfter(a.balanceAt!));
+    final named = a.mask == null && b.mask != null ? b : a;
+    final latest = bNewer ? b : a;
+    return Account(
+      id: id,
+      provider: a.provider,
+      name: named.name,
+      kind: named.kind,
+      mask: named.mask,
+      balance: latest.balance,
+      balanceAt: latest.balanceAt,
+      currency: AppConfig.currency,
+      includeInTotal: a.includeInTotal && b.includeInTotal,
+    );
   }
 
   /// Applies an SMS-reported balance only if it is not older than the
@@ -181,6 +256,7 @@ class LedgerService extends GetxService {
     transactions.assignAll(txns);
     accounts.assignAll({for (final a in accts) a.id: a});
     _sortTxns();
+    _mergeDuplicateAccounts();
     _reindex();
     _persistTxns();
     _persistAccounts();

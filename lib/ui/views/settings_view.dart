@@ -3,7 +3,6 @@ import 'package:get/get.dart';
 
 import '../../app/controllers/settings_controller.dart';
 import '../../app/data/app_config.dart';
-import '../../app/data/defaults.dart';
 import '../../app/routes/app_routes.dart';
 import '../../app/services/review_service.dart';
 import '../../app/theme/app_theme.dart';
@@ -113,18 +112,6 @@ class SettingsView extends GetView<SettingsController> {
               title: 'budgets'.tr,
               chevron: true,
               onTap: () => Get.toNamed(Routes.budgets),
-            ),
-            GlassTile(
-              icon: Icons.currency_exchange_rounded,
-              color: AppColors.warning,
-              title: 'display_currency'.tr,
-              trailing: DropdownButton<String>(
-                value: controller.settings.displayCurrency.value,
-                underline: const SizedBox.shrink(),
-                borderRadius: BorderRadius.circular(16),
-                items: kCurrencies.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
-                onChanged: (v) => controller.setCurrency(v ?? 'ETB'),
-              ),
             ),
           ]),
           section('appearance'.tr, [

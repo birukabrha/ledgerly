@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../app/controllers/budgets_controller.dart';
+import '../../app/data/app_config.dart';
 import '../../app/models/transaction.dart';
 import '../../app/services/settings_service.dart';
 import '../../app/theme/app_theme.dart';
@@ -37,7 +38,7 @@ class BudgetsView extends GetView<BudgetsController> {
               controller: controller.limitCtrl,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
-                  labelText: 'monthly_limit'.tr, suffixText: controller.settings.displayCurrency.value),
+                  labelText: 'monthly_limit'.tr, suffixText: AppConfig.currency),
             ),
           ])),
       actions: [
@@ -63,7 +64,7 @@ class BudgetsView extends GetView<BudgetsController> {
       bottomNavigationBar: const AdBanner(),
       body: Obx(() {
         final list = controller.progress;
-        final cur = controller.settings.displayCurrency.value;
+        final cur = AppConfig.currency;
         if (list.isEmpty) {
           return EmptyState(icon: Icons.savings_rounded, title: 'no_budgets'.tr, message: 'budgets_hint'.tr);
         }

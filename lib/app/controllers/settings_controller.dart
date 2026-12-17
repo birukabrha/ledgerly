@@ -21,7 +21,6 @@ class SettingsController extends GetxController {
   bool get isAndroid => Platform.isAndroid;
 
   void setLanguage(String code) => settings.setLanguage(code);
-  void setCurrency(String c) => settings.displayCurrency.value = c;
   void setTheme(ThemeMode m) => settings.setTheme(m);
 
   /// Manual "Check for template updates" with user feedback.
