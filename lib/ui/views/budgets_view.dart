@@ -7,6 +7,8 @@ import '../../app/services/settings_service.dart';
 import '../../app/theme/app_theme.dart';
 import '../widgets/ad_banner.dart';
 import '../widgets/common.dart';
+import '../widgets/glass.dart';
+import '../widgets/motion.dart';
 
 class BudgetsView extends GetView<BudgetsController> {
   const BudgetsView({super.key});
@@ -20,6 +22,7 @@ class BudgetsView extends GetView<BudgetsController> {
             DropdownButtonFormField<String?>(
               initialValue: controller.scope.value,
               decoration: InputDecoration(labelText: 'budget_scope'.tr),
+              borderRadius: BorderRadius.circular(16),
               items: [
                 DropdownMenuItem(value: null, child: Text('overall_budget'.tr)),
                 ...controller.categories.categories
@@ -48,61 +51,80 @@ class BudgetsView extends GetView<BudgetsController> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text('budgets'.tr)),
-        floatingActionButton: FloatingActionButton(onPressed: () => _edit(), child: const Icon(Icons.add)),
-        bottomNavigationBar: const AdBanner(),
-        body: Obx(() {
-          final list = controller.progress;
-          final cur = controller.settings.displayCurrency.value;
-          if (list.isEmpty) {
-            return EmptyState(icon: Icons.savings_outlined, title: 'no_budgets'.tr, message: 'budgets_hint'.tr);
-          }
-          return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), children: [
-            Text('budgets_hint'.tr, style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(height: 12),
-            for (final b in list)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Card(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(18),
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return GlassScaffold(
+      appBar: AppBar(title: Text('budgets'.tr)),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _edit(),
+        child: const Icon(Icons.add_rounded),
+      ),
+      bottomNavigationBar: const AdBanner(),
+      body: Obx(() {
+        final list = controller.progress;
+        final cur = controller.settings.displayCurrency.value;
+        if (list.isEmpty) {
+          return EmptyState(icon: Icons.savings_rounded, title: 'no_budgets'.tr, message: 'budgets_hint'.tr);
+        }
+        return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text('budgets_hint'.tr, style: t.bodySmall),
+          ),
+          const SizedBox(height: 14),
+          for (var i = 0; i < list.length; i++)
+            Builder(builder: (_) {
+              final b = list[i];
+              final color = b.over
+                  ? AppColors.debit
+                  : b.ratio > 0.8
+                      ? AppColors.warning
+                      : AppColors.credit;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: FadeSlideIn(
+                  index: i,
+                  child: GlassCard(
                     onTap: () => _edit(categoryId: b.budget.categoryId, limit: b.budget.monthlyLimit),
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Row(children: [
-                          CategoryAvatar(controller.categories.byId(b.budget.categoryId), size: 32),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                                b.budget.categoryId == null
-                                    ? 'overall_budget'.tr
-                                    : controller.categories.labelOf(b.budget.categoryId),
-                                style: const TextStyle(fontWeight: FontWeight.w700)),
-                          ),
-                          IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => controller.remove(b.budget.id)),
-                        ]),
-                        const SizedBox(height: 8),
-                        LinearProgressIndicator(
-                          value: b.ratio.clamp(0, 1).toDouble(),
-                          minHeight: 10,
-                          borderRadius: BorderRadius.circular(5),
-                          color: b.over ? AppColors.debit : b.ratio > 0.8 ? AppColors.warning : AppColors.credit,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        CategoryAvatar(controller.categories.byId(b.budget.categoryId), size: 40),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(
+                              b.budget.categoryId == null
+                                  ? 'overall_budget'.tr
+                                  : controller.categories.labelOf(b.budget.categoryId),
+                              style: t.titleMedium,
+                            ),
+                            Text('${(b.ratio * 100).round()}%',
+                                style: t.labelMedium?.copyWith(color: color, fontWeight: FontWeight.w800)),
+                          ]),
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          b.over
-                              ? 'over_by'.trParams({'v': Fmt.money(-b.remaining, cur)})
-                              : 'left_of'.trParams({'v': Fmt.money(b.remaining, cur), 'of': Fmt.money(b.budget.monthlyLimit, cur)}),
-                          style: Theme.of(context).textTheme.bodySmall,
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline_rounded),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          onPressed: () => controller.remove(b.budget.id),
                         ),
                       ]),
-                    ),
+                      const SizedBox(height: 12),
+                      GlowBar(value: b.ratio, color: color, height: 12),
+                      const SizedBox(height: 8),
+                      Text(
+                        b.over
+                            ? 'over_by'.trParams({'v': Fmt.money(-b.remaining, cur)})
+                            : 'left_of'.trParams(
+                                {'v': Fmt.money(b.remaining, cur), 'of': Fmt.money(b.budget.monthlyLimit, cur)}),
+                        style: t.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                    ]),
                   ),
                 ),
-              ),
-          ]);
-        }),
-      );
+              );
+            }),
+        ]);
+      }),
+    );
+  }
 }

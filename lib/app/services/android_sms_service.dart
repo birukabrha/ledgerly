@@ -5,7 +5,6 @@ import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../data/app_config.dart';
 import '../models/entities.dart';
 import '../models/transaction.dart';
 import 'ingestion_service.dart';
@@ -33,6 +32,9 @@ class AndroidSmsService extends GetxService with WidgetsBindingObserver {
 
   final permission = SmsPermissionState.unknown.obs;
   final syncing = false.obs;
+  /// Inbox import progress (messages processed / to process).
+  final progressDone = 0.obs;
+  final progressTotal = 0.obs;
   final lastSync = Rxn<InboxSyncResult>();
   bool _listening = false;
 
@@ -117,35 +119,43 @@ class AndroidSmsService extends GetxService with WidgetsBindingObserver {
     ));
   }
 
-  /// Reads inbox SMS since the last sync (or [AppConfig.initialInboxLookback])
-  /// for active whitelisted senders, oldest first so balances end up correct.
+  /// Reads inbox SMS for active whitelisted senders, oldest first so
+  /// balances end up correct.
+  ///
+  /// First run (or [full]): a bulk historical import of the user's chosen
+  /// [HistoryRange], then balance-only seeding from older SMS for banks with
+  /// no message inside that window. Later runs: only SMS received since the
+  /// last sync.
   Future<InboxSyncResult?> syncInbox({bool full = false}) async {
     if (!supported || syncing.value) return null;
     if (permission.value != SmsPermissionState.granted) return null;
     syncing.value = true;
+    progressDone.value = 0;
+    progressTotal.value = 0;
     try {
       // First/full sync is a bulk historical import (no per-item prompts);
       // incremental syncs catch SMS received while the app was closed and DO
       // queue category prompts, shown as soon as the app is open.
       final bulk = full || _settings.lastInboxSync.value == null;
-      final since = bulk
-          ? DateTime.now().subtract(AppConfig.initialInboxLookback)
-          : _settings.lastInboxSync.value!.subtract(const Duration(minutes: 5));
       final startedAt = DateTime.now();
-      final messages = await Telephony.instance.getInboxSms(
+      final since = bulk
+          ? _settings.historyRange.value.since(startedAt)
+          : _settings.lastInboxSync.value!.subtract(const Duration(minutes: 5));
+      final messages = (await Telephony.instance.getInboxSms(
         columns: const [SmsColumn.ADDRESS, SmsColumn.BODY, SmsColumn.DATE],
         filter: SmsFilter.where(SmsColumn.DATE)
             .greaterThan('${since.millisecondsSinceEpoch}'),
         sortOrder: [OrderBy(SmsColumn.DATE, sort: Sort.ASC)],
-      );
-      var added = 0, review = 0, dup = 0, scanned = 0;
-      for (final m in messages) {
-        final sender = m.address ?? '';
-        if (!_senders.isWhitelisted(sender)) continue;
-        scanned++;
+      ))
+          .where((m) => _senders.isWhitelisted(m.address ?? ''))
+          .toList();
+      progressTotal.value = messages.length;
+      var added = 0, review = 0, dup = 0;
+      for (var i = 0; i < messages.length; i++) {
+        final m = messages[i];
         final out = _ingestion.ingest(
           IncomingMessage(
-            sender: sender,
+            sender: m.address ?? '',
             body: m.body ?? '',
             receivedAt: DateTime.fromMillisecondsSinceEpoch(m.date ?? 0),
             source: TxnSource.androidInbox,
@@ -162,15 +172,47 @@ class AndroidSmsService extends GetxService with WidgetsBindingObserver {
           default:
             break;
         }
+        if (i % 25 == 24) {
+          progressDone.value = i + 1;
+          await Future<void>.delayed(Duration.zero); // let the UI repaint
+        }
       }
+      progressDone.value = messages.length;
+      if (bulk) await _seedBalancesBefore(since);
       _settings.lastInboxSync.value = startedAt;
-      final r = InboxSyncResult(scanned, added, review, dup);
+      final r = InboxSyncResult(messages.length, added, review, dup);
       lastSync.value = r;
       return r;
     } catch (_) {
       return null;
     } finally {
       syncing.value = false;
+    }
+  }
+
+  /// For banks with no SMS inside the import window, take the balance from
+  /// their latest older SMS (newest first, up to a year back) without
+  /// recording old transactions, so "From today" still shows real balances.
+  Future<void> _seedBalancesBefore(DateTime before) async {
+    final older = await Telephony.instance.getInboxSms(
+      columns: const [SmsColumn.ADDRESS, SmsColumn.BODY, SmsColumn.DATE],
+      filter: SmsFilter.where(SmsColumn.DATE)
+          .lessThan('${before.millisecondsSinceEpoch}')
+          .and(SmsColumn.DATE)
+          .greaterThan('${before.subtract(const Duration(days: 365)).millisecondsSinceEpoch}'),
+      sortOrder: [OrderBy(SmsColumn.DATE, sort: Sort.DESC)],
+    );
+    var n = 0;
+    for (final m in older) {
+      final sender = m.address ?? '';
+      if (!_senders.isWhitelisted(sender)) continue;
+      _ingestion.seedBalance(IncomingMessage(
+        sender: sender,
+        body: m.body ?? '',
+        receivedAt: DateTime.fromMillisecondsSinceEpoch(m.date ?? 0),
+        source: TxnSource.androidInbox,
+      ));
+      if (++n % 50 == 0) await Future<void>.delayed(Duration.zero);
     }
   }
 }

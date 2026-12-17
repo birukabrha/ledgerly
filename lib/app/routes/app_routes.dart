@@ -4,8 +4,6 @@ abstract class Routes {
   static const shell = '/';
   static const transactionDetail = '/transaction';
   static const senders = '/senders';
-  static const templates = '/templates';
-  static const templateEditor = '/templates/edit';
   static const categories = '/categories';
   static const budgets = '/budgets';
   static const simulator = '/simulator';

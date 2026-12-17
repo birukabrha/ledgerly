@@ -3,13 +3,14 @@ import 'package:get/get.dart';
 
 import '../../app/controllers/senders_controller.dart';
 import '../widgets/ad_banner.dart';
+import '../widgets/glass.dart';
 import '../widgets/common.dart';
 
 class SendersView extends GetView<SendersController> {
   const SendersView({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => GlassScaffold(
         appBar: AppBar(title: Text('senders'.tr)),
         floatingActionButton: FloatingActionButton(
           onPressed: () => controller.openEditor(),

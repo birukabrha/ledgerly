@@ -10,8 +10,6 @@ import '../../ui/views/senders_view.dart';
 import '../../ui/views/shell_view.dart';
 import '../../ui/views/simulator_view.dart';
 import '../../ui/views/sms_source_view.dart';
-import '../../ui/views/template_editor_view.dart';
-import '../../ui/views/templates_view.dart';
 import '../../ui/views/transaction_detail_view.dart';
 import '../controllers/budgets_controller.dart';
 import '../controllers/categories_controller.dart';
@@ -24,8 +22,6 @@ import '../controllers/senders_controller.dart';
 import '../controllers/settings_controller.dart';
 import '../controllers/shell_controller.dart';
 import '../controllers/simulator_controller.dart';
-import '../controllers/template_editor_controller.dart';
-import '../controllers/templates_controller.dart';
 import '../controllers/transaction_detail_controller.dart';
 import '../controllers/transactions_controller.dart';
 import 'app_routes.dart';
@@ -63,16 +59,6 @@ class AppPages {
       name: Routes.senders,
       page: () => const SendersView(),
       binding: BindingsBuilder(() => Get.lazyPut(() => SendersController())),
-    ),
-    GetPage(
-      name: Routes.templates,
-      page: () => const TemplatesView(),
-      binding: BindingsBuilder(() => Get.lazyPut(() => TemplatesController())),
-    ),
-    GetPage(
-      name: Routes.templateEditor,
-      page: () => const TemplateEditorView(),
-      binding: BindingsBuilder(() => Get.lazyPut(() => TemplateEditorController())),
     ),
     GetPage(
       name: Routes.categories,

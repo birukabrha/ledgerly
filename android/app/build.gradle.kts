@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.biruk.ledgerly"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37 // permission_handler_android needs SDK 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

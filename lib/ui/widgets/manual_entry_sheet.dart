@@ -14,7 +14,7 @@ class ManualEntrySheet extends GetView<ManualEntryController> {
   Widget build(BuildContext context) {
     final lang = Get.find<SettingsService>().language.value;
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.viewInsetsOf(context).bottom + 20),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20), // the sheet route already lifts it above the keyboard
       child: SingleChildScrollView(
         child: Obx(() => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text('add_manual'.tr, style: Theme.of(context).textTheme.titleLarge),

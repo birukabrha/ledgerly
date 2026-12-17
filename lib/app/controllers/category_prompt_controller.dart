@@ -12,6 +12,7 @@ import '../services/category_service.dart';
 import '../services/ingestion_service.dart';
 import '../services/ledger_service.dart';
 import '../services/storage_service.dart';
+import '../../ui/widgets/glass.dart';
 
 /// Queue of transactions awaiting a category. Shows one bottom sheet at a
 /// time, only when the main shell is visible and the app is unlocked, so a
@@ -29,6 +30,9 @@ class CategoryPromptController extends GetxController with WidgetsBindingObserve
   final current = Rxn<LedgerTransaction>();
   final suggestedId = RxnString();
   bool _showing = false;
+  // Set when the sheet closes via Save / Transfer / Skip (go to the next
+  // one). Any other close (✕, swipe down, back, tap outside) ends the run.
+  bool _advance = false;
   bool _resumed = true;
   StreamSubscription<String>? _sub;
 
@@ -72,11 +76,6 @@ class CategoryPromptController extends GetxController with WidgetsBindingObserve
     }
   }
 
-  void stopAll() {
-    queue.clear();
-    if (_showing) Get.back();
-  }
-
   /// Safe to call often (route changes, resume, unlock, queue changes).
   void maybeShow() {
     if (_showing || queue.isEmpty || !_resumed || _lock.locked.value) return;
@@ -90,18 +89,21 @@ class CategoryPromptController extends GetxController with WidgetsBindingObserve
       return;
     }
     _showing = true;
+    _advance = false;
     current.value = t;
     final s = _ingestion.suggestFor(t);
     suggestedId.value = s;
     selected.value = t.categoryId ?? s;
-    Get.bottomSheet(
-      const CategoryPromptSheet(),
-      isScrollControlled: true,
-      enableDrag: true,
-    ).whenComplete(() {
+    showGlassSheet(const CategoryPromptSheet()).whenComplete(() {
       _showing = false;
       current.value = null;
-      queue.remove(id);
+      if (_advance) {
+        queue.remove(id);
+      } else {
+        // Closed without an answer: stop prompting. Everything left stays
+        // uncategorized and can be resumed from the Home nudge.
+        queue.clear();
+      }
     });
   }
 
@@ -112,17 +114,26 @@ class CategoryPromptController extends GetxController with WidgetsBindingObserve
     final c = selected.value;
     if (t == null || c == null) return;
     _ledger.setCategory(t.id, c);
-    Get.back();
+    _close(advance: true);
   }
 
   void markTransfer() {
     final t = current.value;
     if (t == null) return;
     _ledger.setTransfer(t.id, true);
-    Get.back();
+    _close(advance: true);
   }
 
-  void skip() => Get.back();
+  /// Leave this one uncategorized and show the next.
+  void skip() => _close(advance: true);
+
+  /// End the run: close the sheet without showing the rest.
+  void close() => _close(advance: false);
+
+  void _close({required bool advance}) {
+    _advance = advance;
+    Get.back();
+  }
 
   List<LedgerCategory> get choices =>
       current.value == null ? const <LedgerCategory>[] : _categories.forType(current.value!.type);

@@ -139,6 +139,31 @@ class IngestionService extends GetxService {
     return IngestOutcome(IngestStatus.added, txn: stored, parsed: parsed);
   }
 
+  /// Balance-only intake for an SMS older than the import window: creates the
+  /// account with the SMS's reported balance, without recording a
+  /// transaction. Only for accounts the import hasn't created yet (a newer
+  /// SMS inside the window always wins). Returns true if an account was
+  /// seeded.
+  bool seedBalance(IncomingMessage m) {
+    final body = m.body.trim();
+    if (body.isEmpty) return false;
+    final hasSender = m.sender.trim().isNotEmpty;
+    final parsed = _templates.engine
+        .parse(hasSender ? m.sender : null, body, _templates.activeTemplates);
+    if (parsed == null || parsed.balance == null) return false;
+    if (_ledger.accounts[parsed.accountId] != null) return false;
+    final account = _ledger.ensureAccount(
+      id: parsed.accountId,
+      provider: parsed.template.provider,
+      providerName: parsed.template.providerName,
+      kind: parsed.template.accountKind,
+      mask: parsed.accountMask,
+      currency: parsed.currency,
+    );
+    _ledger.applyBalance(account.id, parsed.balance!, m.receivedAt);
+    return true;
+  }
+
   /// Suggestion shown pre-selected in the category prompt.
   String? suggestFor(LedgerTransaction t) {
     final parsedHint = t.templateId != null &&

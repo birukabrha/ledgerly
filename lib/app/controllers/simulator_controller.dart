@@ -5,7 +5,6 @@ import 'package:get/get.dart';
 import '../models/entities.dart';
 import '../models/sms_template.dart';
 import '../models/transaction.dart';
-import '../routes/app_routes.dart';
 import '../services/core/template_engine.dart';
 import '../services/ingestion_service.dart';
 import '../services/sender_service.dart';
@@ -103,9 +102,6 @@ class SimulatorController extends GetxController {
       Get.back();
     }
   }
-
-  void createTemplate() => Get.toNamed(Routes.templateEditor,
-      arguments: {'sample': textCtrl.text.trim(), 'sender': sender.value});
 
   Future<void> pasteClipboard() async {
     final d = await Clipboard.getData(Clipboard.kTextPlain);

@@ -6,6 +6,7 @@ import '../models/transaction.dart';
 import '../services/category_service.dart';
 import '../services/ingestion_service.dart';
 import '../services/ledger_service.dart';
+import '../../ui/widgets/glass.dart';
 
 /// Manual transaction entry (cash, or an SMS that could not be parsed).
 class ManualEntryController extends GetxController {
@@ -43,8 +44,7 @@ class ManualEntryController extends GetxController {
     if (amount != null) c.amountCtrl.text = amount.toStringAsFixed(2);
     if (note != null) c.noteCtrl.text = note;
     if (at != null) c.date.value = at;
-    final saved = await Get.bottomSheet<bool>(const ManualEntrySheet(),
-        isScrollControlled: true);
+    final saved = await showGlassSheet<bool>(const ManualEntrySheet());
     Get.delete<ManualEntryController>();
     return saved == true;
   }

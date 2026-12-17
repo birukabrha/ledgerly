@@ -9,7 +9,6 @@ import '../services/app_lock_service.dart';
 import '../services/backup_service.dart';
 import '../services/settings_service.dart';
 import '../services/template_service.dart';
-import 'templates_controller.dart';
 
 class SettingsController extends GetxController {
   final SettingsService settings = Get.find();
@@ -25,7 +24,19 @@ class SettingsController extends GetxController {
   void setCurrency(String c) => settings.displayCurrency.value = c;
   void setTheme(ThemeMode m) => settings.setTheme(m);
 
-  Future<void> checkTemplates() => checkTemplatesWithFeedback();
+  /// Manual "Check for template updates" with user feedback.
+  Future<void> checkTemplates() async {
+    final r = await templates.checkForUpdates();
+    final msg = switch (r.status) {
+      TemplateUpdateStatus.updated =>
+        'templates_updated'.trParams({'added': '${r.added}', 'changed': '${r.changed}'}),
+      TemplateUpdateStatus.upToDate => 'templates_up_to_date'.tr,
+      TemplateUpdateStatus.offline => 'templates_offline'.tr,
+      TemplateUpdateStatus.rejected => '${'templates_rejected'.tr} ${r.message ?? ''}',
+      TemplateUpdateStatus.error => '${'templates_error'.tr} ${r.message ?? ''}',
+    };
+    Get.snackbar('templates'.tr, msg.trim(), snackPosition: SnackPosition.BOTTOM);
+  }
 
   Future<void> exportCsv() => backup.exportCsv();
   Future<void> exportJson() => backup.exportJson();

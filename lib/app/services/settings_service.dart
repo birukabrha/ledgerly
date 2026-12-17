@@ -3,6 +3,27 @@ import 'package:get/get.dart';
 
 import 'storage_service.dart';
 
+/// How far back the Android inbox import reads SMS. Balances are seeded from
+/// each bank's latest SMS regardless (see AndroidSmsService.syncInbox).
+enum HistoryRange {
+  today,
+  month,
+  threeMonths;
+
+  String get labelKey => switch (this) {
+        HistoryRange.today => 'range_today',
+        HistoryRange.month => 'range_month',
+        HistoryRange.threeMonths => 'range_3months',
+      };
+
+  /// Start of the import window.
+  DateTime since(DateTime now) => switch (this) {
+        HistoryRange.today => DateTime(now.year, now.month, now.day),
+        HistoryRange.month => now.subtract(const Duration(days: 30)),
+        HistoryRange.threeMonths => now.subtract(const Duration(days: 90)),
+      };
+}
+
 /// UI / app preferences (language, currency, theme, onboarding, sync marks).
 class SettingsService extends GetxService {
   final StorageService _storage = Get.find();
@@ -13,6 +34,7 @@ class SettingsService extends GetxService {
   final onboarded = false.obs;
   final autoRefreshTemplates = true.obs;
   final lastInboxSync = Rxn<DateTime>();
+  final historyRange = HistoryRange.threeMonths.obs;
 
   SettingsService init() {
     final m = _storage.readMap(StorageKeys.settings);
@@ -24,6 +46,7 @@ class SettingsService extends GetxService {
     autoRefreshTemplates.value = (m['autoRefreshTemplates'] as bool?) ?? true;
     final s = m['lastInboxSync'] as String?;
     lastInboxSync.value = s == null ? null : DateTime.tryParse(s);
+    historyRange.value = HistoryRange.values.asNameMap()[m['historyRange']] ?? HistoryRange.threeMonths;
 
     everAll([
       language,
@@ -31,7 +54,8 @@ class SettingsService extends GetxService {
       themeMode,
       onboarded,
       autoRefreshTemplates,
-      lastInboxSync
+      lastInboxSync,
+      historyRange,
     ], (_) => _persist());
     return this;
   }
@@ -59,5 +83,6 @@ class SettingsService extends GetxService {
         'onboarded': onboarded.value,
         'autoRefreshTemplates': autoRefreshTemplates.value,
         'lastInboxSync': lastInboxSync.value?.toIso8601String(),
+        'historyRange': historyRange.value.name,
       });
 }

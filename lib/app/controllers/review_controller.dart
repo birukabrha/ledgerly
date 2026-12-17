@@ -14,9 +14,6 @@ class ReviewController extends GetxController {
   void test(ReviewItem i) =>
       Get.toNamed(Routes.simulator, arguments: {'text': i.body, 'sender': i.sender});
 
-  void createTemplate(ReviewItem i) =>
-      Get.toNamed(Routes.templateEditor, arguments: {'sample': i.body, 'sender': i.sender});
-
   /// Log manually, prefilled with a best-effort amount guess.
   Future<void> logManually(ReviewItem i) async {
     final m = RegExp(r'(?:ETB|Birr|ብር|USD)\s*([\d,]+(?:\.\d+)?)', caseSensitive: false)

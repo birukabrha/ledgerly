@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../widgets/glass.dart';
+
 import '../../app/controllers/simulator_controller.dart';
 import '../../app/theme/app_theme.dart';
 
@@ -9,7 +11,7 @@ class SimulatorView extends GetView<SimulatorController> {
   const SimulatorView({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => GlassScaffold(
         appBar: AppBar(title: Text('simulator'.tr)),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 40), children: [
           Obx(() => DropdownButtonFormField<String?>(
@@ -88,12 +90,6 @@ class SimulatorView extends GetView<SimulatorController> {
             icon: const Icon(Icons.download_done),
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
             label: Text('import_txn'.tr),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: controller.createTemplate,
-            icon: const Icon(Icons.rule),
-            label: Text('create_template_from'.tr),
           ),
         ]),
       );

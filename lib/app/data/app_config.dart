@@ -29,9 +29,6 @@ class AppConfig {
   static const int maxRemoteTemplates = 500;
   static const int maxRemotePayloadBytes = 1024 * 1024;
 
-  /// How far back the first Android inbox sync looks.
-  static const Duration initialInboxLookback = Duration(days: 90);
-
   /// Window for pairing a debit in one account with a credit in another.
   static const Duration transferPairWindow = Duration(hours: 2);
 
